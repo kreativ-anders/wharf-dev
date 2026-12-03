@@ -464,9 +464,9 @@ func siteFile(server string, v vhost) string {
 				ssl = " ssl"
 				shared.ssl = nginxSSL(at.CertFile, at.KeyFile)
 			}
-			shared.listen = fmt.Sprintf("listen %d%s;\nallow all;", at.Port, ssl)
+			shared.listen = fmt.Sprintf("listen %s:%d%s;\nallow all;", at.Address, at.Port, ssl)
 		} else {
-			shared.listen = fmt.Sprintf("*:%d", at.Port)
+			shared.listen = fmt.Sprintf("%s:%d", at.Address, at.Port)
 			if at.SSL {
 				shared.ssl = apacheSSL(at.CertFile, at.KeyFile)
 			}
@@ -631,7 +631,7 @@ server {
 {{end}}{{if .LAN.Port}}
 # Shared on the network: every device may reach this block.
 server {
-  listen {{.LAN.Port}}{{if .LAN.SSL}} ssl{{end}};
+  listen {{.LAN.Address}}:{{.LAN.Port}}{{if .LAN.SSL}} ssl{{end}};
   allow all;
   server_name {{.LAN.Address}};
 {{- if .LAN.SSL}}
@@ -658,7 +658,7 @@ PidFile "{{.RunDir}}/httpd.pid"
 ServerName localhost
 {{if .Front}}Listen {{.HTTPPort}}
 {{if .FrontSSL}}Listen {{.HTTPSPort}}
-{{end}}{{range .LANListens}}Listen {{.Port}}{{if .SSL}} https{{end}}
+{{end}}{{range .LANListens}}Listen {{.Address}}:{{.Port}}{{if .SSL}} https{{end}}
 {{end}}{{else}}{{range .Vhosts}}Listen 127.0.0.1:{{.Port}}
 {{end}}{{end}}
 {{range .Modules}}LoadModule {{.Name}} "{{.Path}}"
@@ -745,7 +745,7 @@ var apacheForwardTemplate = template.Must(template.New("apache-forward").Parse(g
 </VirtualHost>
 {{end}}{{if .LAN.Port}}
 # Shared on the network: every device may reach this block.
-<VirtualHost *:{{.LAN.Port}}>
+<VirtualHost {{.LAN.Address}}:{{.LAN.Port}}>
   SetEnvIf Remote_Addr "." WHARF_SHARED
   ServerName {{.LAN.Address}}
 {{- if .LAN.SSL}}
