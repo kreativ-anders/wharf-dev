@@ -143,6 +143,11 @@ browser ──► nginx :80/:443 (active) ──► my-kirby-site   served direc
   it is reachable from nowhere else — and hands them to PHP as `HTTPS` and
   `SERVER_PORT`. Kirby reads those, not forwarded headers, so without this
   every link it builds would carry `:8081`.
+- The instance behind answers only the names the front door forwards: the
+  project's name, or an address while it is shared. A web page that points a
+  name of its own at 127.0.0.1 (DNS rebinding) reaches the port as well, and
+  is refused there: nginx by a block for any name with a letter, Apache by an
+  `<If>` on the Host.
 - Pinning a project to the active webserver is not an override in effect: it
   is served by the front door like any other, with no second process.
 - A name no project has is refused by a default server, never answered by
