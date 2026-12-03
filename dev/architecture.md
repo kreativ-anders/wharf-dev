@@ -254,7 +254,9 @@ Loopback is not authorisation on its own — any local process can connect — s
 the TCP transport requires a token as its first call. A client has ten
 seconds to present it, and a wrong one ends the connection, so no local
 process can hold connections open or try one token after another. The token lives in
-`data/wharf.endpoint`, written mode `0600`, which is also how *every* client on
+`data/wharf.endpoint`, readable by its owner alone (mode `0600`; on Windows
+an explicit, non-inherited ACL for the owner and SYSTEM, since a Wharf folder
+outside the profile may let every user read), which is also how *every* client on
 *every* OS finds the daemon: read the endpoint file, connect to whatever it
 names. No client hard-codes a socket path or a port, and nothing above the
 transport differs — same protocol, same methods, same events, same errors,
