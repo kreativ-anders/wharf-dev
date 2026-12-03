@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -48,5 +49,26 @@ func TestAnOwnTemplateIsStillFound(t *testing.T) {
 	}
 	if !lib.Exists("kirby") {
 		t.Fatal("a built-in template does not exist")
+	}
+}
+
+// The front door lets only this machine in (and the network while a project is
+// shared). An allow in a template's location would replace that rule there, so
+// a built-in template may deny but never allow.
+func TestBuiltinTemplatesNeverAllowAccess(t *testing.T) {
+	files, err := builtinFS.ReadDir("builtin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		body, err := builtinFS.ReadFile("builtin/" + f.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(body), "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "allow ") {
+				t.Errorf("%s:%d: %s", f.Name(), i+1, strings.TrimSpace(line))
+			}
+		}
 	}
 }
