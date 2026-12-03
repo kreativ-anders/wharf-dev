@@ -182,6 +182,13 @@ func TestPerProjectOverrideTakesPrecedence(t *testing.T) {
 		t.Fatalf("legacy-app's apache does not listen on loopback only:\n%s", own)
 	}
 
+	// INFO: And that instance refuses a request for any name but
+	// "legacy-app.localhost" or an address: a web page that points its own name
+	// at 127.0.0.1 reaches the port too (DNS rebinding).
+	if !strings.Contains(own, `<If "%{HTTP_HOST} =~ /[a-z]/i && %{HTTP_HOST} !~ /^(legacy-app\.localhost)(:[0-9]+)?$/i">`+"\n  Require all denied") {
+		t.Fatalf("legacy-app's apache answers any name:\n%s", own)
+	}
+
 	// INFO: And the global "nginx" instance forwards "legacy-app.localhost" to it
 	front := h.readGenerated("nginx.conf")
 	if !strings.Contains(vhostBlock(t, front, "legacy-app.localhost"), "proxy_pass http://127.0.0.1:"+port+";") {
@@ -209,6 +216,35 @@ func TestPerProjectOverrideTakesPrecedence(t *testing.T) {
 	}
 	if !strings.Contains(vhostBlock(t, front, "my-kirby-site.localhost"), "fastcgi_pass") {
 		t.Fatal("the shared project is not served by the global nginx itself")
+	}
+}
+
+// features/service-management.feature — "Per-project override takes precedence
+// over the global default"
+func TestAProjectsOwnNginxRefusesOtherNames(t *testing.T) {
+	h := newHarness(t)
+	h.mustAdd("my-kirby-site")
+	legacy := h.mustAdd("legacy-app")
+	if err := h.d.SetWebserver(h.ctx(), "apache"); err != nil {
+		t.Fatalf("switch webserver: %v", err)
+	}
+	nginx := "nginx"
+	if _, err := h.d.UpdateSettings(h.ctx(), "legacy-app", Settings{Webserver: &nginx}); err != nil {
+		t.Fatalf("set override: %v", err)
+	}
+	if err := h.d.StartProject(h.ctx(), "legacy-app"); err != nil {
+		t.Fatalf("start overridden project: %v", err)
+	}
+	port := strconv.Itoa(legacy.Port)
+
+	// INFO: And that instance refuses a request for any name but
+	// "legacy-app.localhost" or an address: the project's block is the
+	// default, so an address (a Host without a letter, as while shared) still
+	// reaches it, and every other name meets the refusing block.
+	own := h.readGenerated("project-legacy-app-nginx.conf")
+	if !strings.Contains(own, "listen 127.0.0.1:"+port+" default_server;") ||
+		!strings.Contains(own, "server {\n  listen 127.0.0.1:"+port+";\n  server_name ~[a-z];\n  return 444;\n}") {
+		t.Fatalf("legacy-app's nginx answers any name:\n%s", own)
 	}
 }
 
