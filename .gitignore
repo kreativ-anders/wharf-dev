@@ -10,3 +10,8 @@ gui/linux/flutter/ephemeral/
 gui/windows/flutter/ephemeral/
 gui/macos/Pods/
 gui/macos/Podfile.lock
+
+# Local secrets
+.env
+.env.*
+!.env.example
