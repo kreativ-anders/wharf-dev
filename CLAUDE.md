@@ -91,7 +91,9 @@ wharf/
 ├── Makefile                   build, test, cross-compile, spec matrix, version and release
 ├── .github/
 │   ├── dependabot.yml         weekly update pull requests: Go, pub, actions — not a workflow
-│   └── workflows/release.yml  THE ONLY WORKFLOW: gate → bump → build per OS → release
+│   └── workflows/
+│       ├── release.yml        THE ONLY BUILD WORKFLOW: gate → bump → build per OS → release
+│       └── rechtzeitig.yml    weekly scan of website and repository, reports to rechtzeitig.dev; builds nothing
 ├── tool/
 │   └── version.sh             the one place a version is computed, bumped, tagged, changelogged
 ├── packaging/                 one file per platform, the same script locally and in CI
@@ -283,8 +285,9 @@ that records it changes in the same commit.
 - The macOS sandbox stays off (§4 below).
 - The update check looks only when asked and never runs what it
   downloaded (`features/settings.feature`, `dev/architecture.md` §4b).
-- One version source, `gui/pubspec.yaml`; one GitHub workflow, and no push or
-  PR CI (`dev/releasing.md`).
+- One version source, `gui/pubspec.yaml`; one build workflow, and no push or
+  PR CI (`dev/releasing.md`). The only other workflow, `rechtzeitig.yml`, scans
+  the website and the repository weekly and changes nothing.
 
 **When the code and a document disagree, ask or reconcile both — don't
 guess.** A document that no longer matches was usually forgotten in the last
