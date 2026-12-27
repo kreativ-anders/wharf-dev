@@ -87,6 +87,7 @@ wharf/
 ├── README.md                  what Wharf is, download, install, first steps — the rest is on getwharf.dev
 ├── LICENSE                    MIT
 ├── CONTRIBUTING.md            set-up, workflow, commit subjects — points here for the rules
+├── SECURITY.md                where to report a vulnerability, same contact as docs/.well-known/security.txt
 ├── CHANGELOG.md               written by the release workflow, never by hand
 ├── Makefile                   build, test, cross-compile, spec matrix, version and release
 ├── .github/
@@ -94,6 +95,7 @@ wharf/
 │   └── workflows/
 │       ├── release.yml        THE ONLY BUILD WORKFLOW: gate → bump → build per OS → release
 │       └── rechtzeitig.yml    weekly scan of website and repository, reports to rechtzeitig.dev; builds nothing
+│                              (.github/rechtzeitig.yml holds the rules it turns off, each with a reason)
 ├── tool/
 │   └── version.sh             the one place a version is computed, bumped, tagged, changelogged
 ├── packaging/                 one file per platform, the same script locally and in CI
