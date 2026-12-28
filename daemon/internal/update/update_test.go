@@ -238,18 +238,18 @@ func TestNothingUncheckedIsDownloaded(t *testing.T) {
 // features/settings.feature — "Downloading an update"
 func TestFileForPicksThisSystemsFile(t *testing.T) {
 	rel := Release{Files: map[string]string{
-		Checksums:                           "x",
-		"Wharf-1.2.0-mac.dmg":               "x",
-		"Wharf-1.2.0-linux-x64.AppImage":    "x",
-		"Wharf-1.2.0-windows-x64-setup.exe": "x",
+		Checksums:                     "x",
+		"Wharf-mac.dmg":               "x",
+		"Wharf-linux-x64.AppImage":    "x",
+		"Wharf-windows-x64-setup.exe": "x",
 	}}
 	for _, c := range []struct{ goos, goarch, want string }{
-		{"darwin", "arm64", "Wharf-1.2.0-mac.dmg"},
-		{"darwin", "amd64", "Wharf-1.2.0-mac.dmg"},
-		{"linux", "amd64", "Wharf-1.2.0-linux-x64.AppImage"},
+		{"darwin", "arm64", "Wharf-mac.dmg"},
+		{"darwin", "amd64", "Wharf-mac.dmg"},
+		{"linux", "amd64", "Wharf-linux-x64.AppImage"},
 		{"linux", "arm64", ""},
-		{"windows", "amd64", "Wharf-1.2.0-windows-x64-setup.exe"},
-		{"windows", "arm64", "Wharf-1.2.0-windows-x64-setup.exe"},
+		{"windows", "amd64", "Wharf-windows-x64-setup.exe"},
+		{"windows", "arm64", "Wharf-windows-x64-setup.exe"},
 		{"freebsd", "amd64", ""},
 	} {
 		if got := FileFor(rel, c.goos, c.goarch); got != c.want {

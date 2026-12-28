@@ -13,9 +13,9 @@ From the [latest release](https://github.com/kreativ-anders/wharf-dev/releases/l
 
 | System | File |
 |---|---|
-| macOS 12 or newer, Apple silicon and Intel | `Wharf-<version>-mac.dmg` |
-| Windows 10 or 11, x64 | `Wharf-<version>-windows-x64-setup.exe` |
-| Linux, x64 | `Wharf-<version>-linux-x64.AppImage` |
+| macOS 13 or newer, Apple silicon and Intel | `Wharf-mac.dmg` |
+| Windows 10 or 11, x64 | `Wharf-windows-x64-setup.exe` |
+| Linux, x64 | `Wharf-linux-x64.AppImage` |
 
 `SHA256SUMS` in the same release lets you check a download.
 
@@ -29,8 +29,8 @@ once: choose *More info*, then *Run anyway*.
 **Linux:** make the AppImage executable and start it:
 
 ```sh
-chmod +x Wharf-*-linux-x64.AppImage
-./Wharf-*-linux-x64.AppImage
+chmod +x Wharf-*linux-x64.AppImage
+./Wharf-*linux-x64.AppImage
 ```
 
 Wharf asks for your password once before the first project starts, to use
