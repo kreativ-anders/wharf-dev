@@ -120,6 +120,8 @@ wharf/
 │   ├── icon.svg               favicon: the app mark on its tile
 │   ├── apple-touch-icon.png   the app icon at 180 px
 │   ├── og.png                 1200×630 link preview, drawn from the same mark
+│   ├── app-light.png, app-dark.png  the project list, one per theme; drawn by gui/tool/screenshots.dart
+│   ├── add-light.png, add-dark.png  the "Add project" sheet, the same way
 │   ├── robots.txt, sitemap.xml
 │   ├── CNAME                  the site's domain: getwharf.dev
 │   └── .nojekyll              serve the files as-is, no Jekyll build
@@ -190,6 +192,7 @@ wharf/
     ├── assets/tray/           tray icon: template_*.png (macOS), icon_*.png (Linux), icon.ico (Windows);
     │                          each again as *_running, the mark with a dot while anything runs
     ├── tool/draw_icons.py     draws the tray and app icons from one mark
+    ├── tool/screenshots.dart  draws the landing page's app pictures from the app's own widgets; rerun when they change
     ├── lib/
     │   ├── main.dart          window, tray wiring, close-to-tray
     │   ├── daemon.dart        THE APP'S STATE — one snapshot from the daemon
