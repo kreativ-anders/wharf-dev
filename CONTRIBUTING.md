@@ -8,11 +8,11 @@ change; this file only says how to get going.
 
 - Go, at the version in [`daemon/go.mod`](daemon/go.mod)
 - Flutter stable, at the version pinned in
-  [`.github/workflows/release.yml`](.github/workflows/release.yml)
+  [`.github/workflows/tests.yml`](.github/workflows/tests.yml)
 
 ```sh
 make gui      # build everything, launch the app against a throwaway root
-make check    # everything a release is gated on
+make check    # what every pull request and release is tested with
 ```
 
 ## Workflow

@@ -93,6 +93,7 @@ wharf/
 ├── .github/
 │   ├── dependabot.yml         weekly update pull requests: Go, pub, actions — not a workflow
 │   └── workflows/
+│       ├── tests.yml          the tests on every pull request, and the release's gate; pins Flutter
 │       ├── release.yml        THE ONLY BUILD WORKFLOW: gate → bump → build per OS → release
 │       └── rechtzeitig.yml    weekly scan of website and repository, reports to rechtzeitig.dev; builds nothing
 │                              (.github/rechtzeitig.yml holds the rules it turns off, each with a reason)
@@ -290,9 +291,10 @@ that records it changes in the same commit.
 - The macOS sandbox stays off (§4 below).
 - The update check looks only when asked and never runs what it
   downloaded (`features/settings.feature`, `dev/architecture.md` §4b).
-- One version source, `gui/pubspec.yaml`; one build workflow, and no push or
-  PR CI (`dev/releasing.md`). The only other workflow, `rechtzeitig.yml`, scans
-  the website and the repository weekly and changes nothing.
+- One version source, `gui/pubspec.yaml`; one build workflow. Every pull
+  request runs `tests.yml`, which is also the release's gate; there is no push
+  CI (`dev/releasing.md`). `rechtzeitig.yml` scans the website and the
+  repository weekly and changes nothing.
 
 **When the code and a document disagree, ask or reconcile both — don't
 guess.** A document that no longer matches was usually forgotten in the last

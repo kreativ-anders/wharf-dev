@@ -159,7 +159,7 @@ func sorted(set map[string]bool) []string {
 // added to its CMake target.
 func TestEveryDaemonBuildIsStamped(t *testing.T) {
 	builds := regexp.MustCompile(`\bbuild\b.*\./cmd/wharfd\b`)
-	for _, rel := range []string{"Makefile", "gui/windows/runner/CMakeLists.txt", "gui/linux/CMakeLists.txt", ".github/workflows/release.yml"} {
+	for _, rel := range []string{"Makefile", "gui/windows/runner/CMakeLists.txt", "gui/linux/CMakeLists.txt", ".github/workflows/release.yml", ".github/workflows/tests.yml"} {
 		b, err := os.ReadFile(filepath.Join(repo, rel))
 		if os.IsNotExist(err) {
 			continue
@@ -177,26 +177,27 @@ func TestEveryDaemonBuildIsStamped(t *testing.T) {
 	}
 }
 
-// The release workflow names scripts and files it only touches at release
-// time; a rename would otherwise surface on the day of a release.
+// The release workflow and its gate name scripts and files; a rename would
+// otherwise surface on the day of a release.
 func TestReleaseWorkflowPathsExist(t *testing.T) {
-	workflow := read(t, ".github/workflows/release.yml")
 	// INFO: Not preceded by a slash or a word character: /dev/null is not dev/.
 	pathRe := regexp.MustCompile(`(?:^|[^/\w.$])((?:tool|daemon|gui|packaging|dev)/[A-Za-z0-9_./-]*[A-Za-z0-9_-])`)
-	seen := map[string]bool{}
-	for _, m := range pathRe.FindAllStringSubmatch(workflow, -1) {
-		p := m[1]
-		// INFO: Build output, not repository content.
-		if seen[p] || strings.HasPrefix(p, "gui/build/") {
-			continue
+	for _, rel := range []string{".github/workflows/release.yml", ".github/workflows/tests.yml"} {
+		seen := map[string]bool{}
+		for _, m := range pathRe.FindAllStringSubmatch(read(t, rel), -1) {
+			p := m[1]
+			// INFO: Build output, not repository content.
+			if seen[p] || strings.HasPrefix(p, "gui/build/") {
+				continue
+			}
+			seen[p] = true
+			if _, err := os.Stat(filepath.Join(repo, p)); err != nil {
+				t.Errorf("%s names %s, which does not exist.", rel, p)
+			}
 		}
-		seen[p] = true
-		if _, err := os.Stat(filepath.Join(repo, p)); err != nil {
-			t.Errorf(".github/workflows/release.yml names %s, which does not exist.", p)
+		if !seen["tool/version.sh"] {
+			t.Errorf("%s no longer uses tool/version.sh — the version would have two sources.", rel)
 		}
-	}
-	if !seen["tool/version.sh"] {
-		t.Error("the release workflow no longer uses tool/version.sh — the version would have two sources.")
 	}
 }
 
