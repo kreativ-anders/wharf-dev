@@ -61,7 +61,7 @@
         "operatingSystem": "macOS, Windows, Linux",
         "url": "https://getwharf.dev/",
         "image": "https://getwharf.dev/og.png",
-        "codeRepository": "https://github.com/kreativ-anders/wharf-dev",
+        "sameAs": "https://github.com/kreativ-anders/wharf-dev",
         "downloadUrl": "https://github.com/kreativ-anders/wharf-dev/releases/latest",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "license": "https://opensource.org/licenses/MIT",
@@ -91,12 +91,12 @@
           {
             "@type": "Question",
             "name": "Is Wharf an alternative to XAMPP, MAMP or Laragon?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes, for PHP and the webserver. Wharf runs on macOS, Windows and Linux, gives each project its own address and PHP version, and is open source. The difference to know about: XAMPP, MAMP and Laragon bring a database along, and version 1 of Wharf uses the one you already run." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes, for PHP and the webserver. Wharf runs on macOS, Windows and Linux, gives each project its own address and PHP version, and is open source. The difference to know about: XAMPP, MAMP and Laragon bring a database along, and version 1 of Wharf uses the one you already run. A comparison page sets eight tools side by side." }
           },
           {
             "@type": "Question",
             "name": "What about a database?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Version 1 covers PHP and the webserver. WordPress, Laravel, Craft CMS or Drupal reach the MySQL or MariaDB you already run, at 127.0.0.1 as usual, for example one installed with Homebrew, your package manager or the official installer. For PostgreSQL or SQLite through PDO on macOS and Linux, use a PHP that has those drivers, such as Homebrew’s: the PHP Wharf downloads there leaves them out. A database managed by Wharf is on the roadmap." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Version 1 covers PHP and the webserver. WordPress, Laravel, Craft CMS or Drupal reach the MySQL or MariaDB you already run, at 127.0.0.1. For SQLite or PostgreSQL on macOS and Linux, a Laravel project needs a PHP other than the one Wharf downloads. The database page shows the setup step by step. A database managed by Wharf is on the roadmap." }
           },
           {
             "@type": "Question",
@@ -159,6 +159,7 @@
     </a>
     <nav aria-label="Main">
       <a href="#features">Features</a>
+      <a href="compare.html">Compare</a>
       <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
       <a href="#support">Support</a>
@@ -182,7 +183,8 @@
           <a class="button" href="https://github.com/kreativ-anders/wharf-dev/releases/latest" data-pirsch-event="Download" data-pirsch-meta-place="hero">Download Wharf</a>
           <a class="more" href="#how">See how it works</a>
         </p>
-        <p class="note">Free and open source, for macOS, Windows and Linux.</p>
+        <p class="note">A free, open-source development environment for macOS,
+        Windows and Linux.</p>
       </div>
       <figure>
         <div class="shot">
@@ -341,8 +343,8 @@
       <ul class="list">
         <li>
           <h3>Databases</h3>
-          <p>Your projects use the MySQL or MariaDB you already run. One managed
-          by Wharf is on the roadmap.</p>
+          <p>Your projects use the <a href="databases.html">MySQL or MariaDB you
+          already run</a>. One managed by Wharf is on the roadmap.</p>
         </li>
         <li>
           <h3>Mail and other languages</h3>
@@ -350,6 +352,35 @@
           is PHP only.</p>
         </li>
       </ul>
+    </section>
+
+    <!-- Guides: the longer answers, a page each -->
+    <section id="guides" class="band" aria-labelledby="guides-title">
+      <div class="wrap split">
+        <h2 id="guides-title">Coming from another tool?</h2>
+        <ul class="list">
+          <li>
+            <h3><a href="compare.html">XAMPP, MAMP, Herd and others</a></h3>
+            <p>Price, licence, systems and features side by side, with what each
+            tool does better than Wharf.</p>
+          </li>
+          <li>
+            <h3><a href="databases.html">MySQL and MariaDB</a></h3>
+            <p>Connect WordPress, Laravel, Craft CMS or Drupal to a database, and
+            what to do when it does not connect.</p>
+          </li>
+          <li>
+            <h3><a href="localhost.html">.localhost domains</a></h3>
+            <p>Why an address per project needs no hosts file, and how it
+            compares with <code>.test</code>.</p>
+          </li>
+          <li>
+            <h3><a href="php-versions.html">Multiple PHP versions</a></h3>
+            <p>Run old and new projects at the same time, and test an upgrade on
+            one of them.</p>
+          </li>
+        </ul>
+      </div>
     </section>
 
     <!-- FAQ -->
@@ -367,17 +398,17 @@
             Linux, gives each project its own address and PHP version, and is
             open source. The difference to know about: XAMPP, MAMP and Laragon
             bring a database along, and version 1 of Wharf uses the one you
-            already run.</p>
+            already run. A <a href="compare.html">comparison page</a> sets eight
+            tools side by side.</p>
           </details>
           <details>
             <summary>What about a database?</summary>
             <p>Version 1 covers PHP and the webserver. WordPress, Laravel, Craft
             CMS or Drupal reach the MySQL or MariaDB you already run, at
-            <code>127.0.0.1</code> as usual, for example one installed with
-            Homebrew, your package manager or the official installer. For
-            PostgreSQL or SQLite through PDO on macOS and Linux, use a PHP that
-            has those drivers, such as Homebrew’s: the PHP Wharf downloads there
-            leaves them out. A database managed by Wharf is on the roadmap.</p>
+            <code>127.0.0.1</code>. For SQLite or PostgreSQL on macOS and Linux,
+            a Laravel project needs a PHP other than the one Wharf downloads. The
+            <a href="databases.html">database page</a> shows the setup step by
+            step. A database managed by Wharf is on the roadmap.</p>
           </details>
           <details>
             <summary>Will Wharf ask for my password?</summary>
@@ -482,7 +513,7 @@
     <a href="https://kreativ-anders.de/">kreativ-anders</a> (Manuel Steinberg).
     Inspired by the minimalism of <a href="https://getkirby.com">Kirby</a>.
     <a href="https://github.com/kreativ-anders/wharf-dev">Source on GitHub</a></p>
-    <p class="legal-links"><a href="imprint.html">Imprint</a> <a href="privacy.html">Privacy</a></p>
+    <p class="legal-links"><a href="compare.html">Compare</a> <a href="databases.html">Databases</a> <a href="localhost.html">.localhost</a> <a href="php-versions.html">PHP versions</a> <a href="imprint.html">Imprint</a> <a href="privacy.html">Privacy</a></p>
   </footer>
 </body>
 </html>
