@@ -359,7 +359,7 @@ jobs:
             echo "Check with \`shasum -a 256 <file>\` (macOS, Linux) or \`certutil -hashfile <file> SHA256\` (Windows)."
           } > "$RUNNER_TEMP/notes.md"
 
-      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           tag_name: ${{ env.TAG }}
           name: Wharf ${{ env.TAG }}
