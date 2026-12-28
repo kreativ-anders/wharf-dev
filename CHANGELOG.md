@@ -3,6 +3,28 @@
 Written by the release workflow, never by hand: each release adds the commit
 subjects since the one before it, newest first (dev/releasing.md).
 
+## v1.3.0 - 2026-12-28
+
+- 💄 Put the download first on the landing page (#48) (65846de)
+- 📦 Name release files without the version (#49) (46a5fc2)
+- ⬆️ Require macOS 13 (#50) (b7d46dd)
+- 👷 Build with Flutter 3.50.4 (#47) (9a17237)
+- 🔒 Build with Go 1.27.5 (#45) (7454fdf)
+- Bump tray_manager from 0.5.3 to 0.9.2 in /gui (#37) (2ee5eb3)
+- Bump window_manager from 0.5.2 to 0.7.2 in /gui (#38) (2c76e64)
+- Bump softprops/action-gh-release from 3.1.0 to 3.1.1 (#44) (98090f0)
+- Bump softprops/action-gh-release from 3.0.6 to 3.1.0 (#43) (fb0a108)
+- 🩹 Fix rechtzeitig scan findings (#42) (5f87658)
+- 👷 Add weekly rechtzeitig scan (#41) (689aced)
+- Bump subosito/flutter-action from 2.23.0 to 2.24.0 (#40) (13c376b)
+- Bump softprops/action-gh-release from 3.0.5 to 3.0.6 (#39) (4ae18bf)
+- Bump softprops/action-gh-release from 3.0.4 to 3.0.5 (#36) (eb4ca7f)
+- 🔒 Give the Windows endpoint file an owner-only ACL (#35) (a3585f8)
+- 🔒 Refuse other names on a project's own instance (#34) (e5bb0a9)
+- 🔒 Let the front door alone decide who reaches a project (#33) (7d620e7)
+- 🔒 Open a shared project's port on the local network address only (#32) (acb7141)
+- 💬 Say in a build's php.ini what it is for, next to config/php.ini (#28) (6369f1c)
+
 ## v1.2.3 - 2026-11-24
 
 - 🐛 Keep wharfctl add's flags for a project named by its www/ folder (#27) (fd6f3ef)
