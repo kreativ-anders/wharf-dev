@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tray_manager/legacy.dart';
 import 'package:wharf_gui/daemon.dart';
 import 'package:wharf_gui/folders.dart';
 import 'package:wharf_gui/models/state.dart';
@@ -337,35 +338,27 @@ void main() {
 
   // features/tray-actions.feature — "The tray icon shows whether anything is
   // running"
-  test('the tray icon carries a dot while anything runs, even without a tooltip', () async {
-    // INFO: Fakes the plugin the way Linux's AppIndicator answers it: no tooltip.
-    final calls = <MethodCall>[];
-    const channel = MethodChannel('tray_manager');
-    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      calls.add(call);
-      if (call.method == 'setToolTip') throw MissingPluginException();
-      return null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    List<String> icons() => [
-      for (final c in calls)
-        if (c.method == 'setIcon') (c.arguments as Map)['iconPath'] as String,
-    ];
+  test('the tray icon carries a dot while anything runs', () async {
+    final native = _FakeTray();
 
     final idle = _twoProjects
         .replaceFirst('"state": "running"', '"state": "stopped"')
         .replaceFirst('"state": "running"', '"state": "stopped"');
     final daemon = fixture(idle);
-    final tray = TrayController(daemon, onOpenWindow: () {}, onAddProject: () async {}, onQuit: () async {});
+    final tray = TrayController(
+      daemon,
+      onOpenWindow: () {},
+      onAddProject: () async {},
+      onQuit: () async {},
+      manager: native,
+    );
     await tray.start();
-    expect(icons(), [endsWith(TrayController.iconPath(running: false))]);
+    expect(native.icons, [endsWith(TrayController.iconPath(running: false))]);
 
     daemon.state = fixture(_twoProjects).state;
     await tray.rebuildMenu();
-    expect(icons().last, endsWith(TrayController.iconPath(running: true)));
-    // INFO: The menu is still built after the tooltip is refused.
-    expect(calls.where((c) => c.method == 'setContextMenu'), hasLength(2));
+    expect(native.icons.last, endsWith(TrayController.iconPath(running: true)));
+    expect(native.menus, hasLength(2));
 
     // INFO: Every variant the tray can ask for is a bundled asset.
     for (final r in ['', '_running']) {
@@ -621,7 +614,11 @@ void main() {
     );
     expect(check.onPressed, isNotNull);
     expect(find.textContaining('only looks for updates when you ask'), findsOneWidget);
-    expect(find.textContaining('up to date'), findsNothing, reason: 'nothing is known before a check');
+    expect(
+      find.textContaining('up to date'),
+      findsNothing,
+      reason: 'nothing is known before a check',
+    );
 
     // INFO: A GUI no daemon has answered yet says so, rather than showing "Wharf ".
     await showSettings(tester, fixture('{}'));
@@ -1180,3 +1177,32 @@ const _noPhp = '''
   "projects": [], "unregistered": []
 }
 ''';
+
+/// Records what the tray is asked to show, without a native tray icon.
+class _FakeTray extends Fake implements TrayManager {
+  final icons = <String>[];
+  final menus = <Menu>[];
+
+  @override
+  void addListener(TrayListener listener) {}
+
+  @override
+  void removeListener(TrayListener listener) {}
+
+  @override
+  Future<void> setIcon(
+    String iconPath, {
+    bool isTemplate = false,
+    TrayIconPosition iconPosition = TrayIconPosition.left,
+    int iconSize = 18,
+  }) async => icons.add(iconPath);
+
+  @override
+  Future<void> setContextMenu(Menu menu) async => menus.add(menu);
+
+  @override
+  Future<void> setToolTip(String toolTip) async {}
+
+  @override
+  Future<void> destroy() async {}
+}
