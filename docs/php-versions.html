@@ -103,7 +103,7 @@
   <main id="main">
     <section class="page-head wrap" aria-labelledby="page-title">
       <h1 id="page-title">Multiple PHP versions, one per project.</h1>
-      <p class="lede">An old client site needs PHP 8.2 and the new one runs on 8.4.
+      <p class="lede">An old client site needs PHP 8.3 and the new one runs on 8.5.
       Wharf keeps both versions installed and runs both projects at once, so you
       never switch PHP back and forth.</p>
       <p class="cta">
@@ -118,9 +118,10 @@
         <li><h3>Already installed</h3><p>Wharf finds the PHP you have, from
         Homebrew for example, and uses it where it is. Nothing is copied or
         changed.</p></li>
-        <li><h3>Not installed yet</h3><p>Settings, PHP offers every version that
-        still gets <a href="https://www.php.net/supported-versions.php">security
-        fixes</a>. Choose “Download” and it is ready, without a password.</p></li>
+        <li><h3>Not installed yet</h3><p>Settings, PHP offers the versions up to
+        8.5 that still get <a href="https://www.php.net/supported-versions.php">security
+        fixes</a>. Choose “Download” and it is ready, without a password. PHP
+        8.6 came out in November 2026 and Wharf does not offer it yet.</p></li>
         <li><h3>Older than that</h3><p>Wharf does not offer versions that have
         reached their end of life. If an old project needs one, install it
         yourself and Wharf uses it like any other.</p></li>
@@ -134,7 +135,7 @@
           <p>Pick a default in Settings. A project without a choice of its own
           follows it. For the others, open the project’s settings and choose a
           version, or write it into <code>~/Wharf/config/wharf.json</code>:</p>
-<pre class="code" tabindex="0">{ "name": "legacy-app", <mark>"php_version": "8.2"</mark>, "ssl": false }</pre>
+<pre class="code" tabindex="0">{ "name": "legacy-app", <mark>"php_version": "8.3"</mark>, "ssl": false }</pre>
           <p>Projects on different versions run at the same time. Each version
           has its own PHP process, and the webserver sends every project to the
           right one.</p>
@@ -177,10 +178,10 @@
         Raise <code>memory_limit</code> or the upload size there once; saving the
         file restarts PHP with the change.</p>
         <p>The PHP that Wharf downloads for macOS and Linux includes intl, imagick,
-        mysqli, opcache and sodium. It leaves out Xdebug and the PDO drivers for
-        SQLite and PostgreSQL, and they cannot be added later. If a project needs
-        one, use a PHP that has it, such as Homebrew’s.
-        <a href="databases.html#drivers">More about database drivers</a>.</p>
+        mysqli, opcache and sodium. It leaves out Xdebug, memcached and ldap, and
+        extensions cannot be added later. If a project needs one, use a PHP that
+        has it. SQLite works, and PostgreSQL
+        <a href="databases.html#drivers">with a few conditions</a>.</p>
       </div>
     </section>
 

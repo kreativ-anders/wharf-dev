@@ -96,7 +96,7 @@
           {
             "@type": "Question",
             "name": "What about a database?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Version 1 covers PHP and the webserver. WordPress, Laravel, Craft CMS or Drupal reach the MySQL or MariaDB you already run, at 127.0.0.1. For SQLite or PostgreSQL on macOS and Linux, a Laravel project needs a PHP other than the one Wharf downloads. The database page shows the setup step by step. A database managed by Wharf is on the roadmap." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Version 1 covers PHP and the webserver. WordPress, Laravel, Craft CMS or Drupal reach the MySQL or MariaDB you already run, at 127.0.0.1. A new Laravel project starts with SQLite, which works without a server. The database page shows the setup step by step. A database managed by Wharf is on the roadmap." }
           },
           {
             "@type": "Question",
@@ -116,7 +116,7 @@
           {
             "@type": "Question",
             "name": "Which PHP versions can I use?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Any version already on your computer is used where it is. Every version that still gets security fixes can be downloaded from Settings. The default is the newest version in active support, and each project can pick its own." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Any version already on your computer is used where it is. The versions up to 8.5 that still get security fixes can be downloaded from Settings. The default is the newest version in active support, and each project can pick its own." }
           },
           {
             "@type": "Question",
@@ -236,8 +236,8 @@
         </li>
         <li>
           <h3>A PHP version per project</h3>
-          <p>PHP already on your computer is used where it is. Any supported
-          version is one click away. The default one is also <code>php</code>
+          <p>PHP already on your computer is used where it is. Others, up
+          to PHP 8.5, are one click away. The default one is also <code>php</code>
           in your terminal.</p>
         </li>
         <li>
@@ -357,12 +357,12 @@
     <!-- Guides: the longer answers, a page each -->
     <section id="guides" class="band" aria-labelledby="guides-title">
       <div class="wrap split">
-        <h2 id="guides-title">Coming from another tool?</h2>
+        <h2 id="guides-title">Good to know</h2>
         <ul class="list">
           <li>
             <h3><a href="compare.html">XAMPP, MAMP, Herd and others</a></h3>
-            <p>Price, licence, systems and features side by side, with what each
-            tool does better than Wharf.</p>
+            <p>Price, licence, systems and features side by side, including what
+            Wharf cannot do.</p>
           </li>
           <li>
             <h3><a href="databases.html">MySQL and MariaDB</a></h3>
@@ -405,8 +405,8 @@
             <summary>What about a database?</summary>
             <p>Version 1 covers PHP and the webserver. WordPress, Laravel, Craft
             CMS or Drupal reach the MySQL or MariaDB you already run, at
-            <code>127.0.0.1</code>. For SQLite or PostgreSQL on macOS and Linux,
-            a Laravel project needs a PHP other than the one Wharf downloads. The
+            <code>127.0.0.1</code>. A new Laravel project starts with
+            SQLite, which works without a server. The
             <a href="databases.html">database page</a> shows the setup step by
             step. A database managed by Wharf is on the roadmap.</p>
           </details>
@@ -434,9 +434,9 @@
           </details>
           <details>
             <summary>Which PHP versions can I use?</summary>
-            <p>Any version already on your computer is used where it is. Every
-            version that still gets security fixes can be downloaded from
-            Settings. The default is the newest version in active support, and
+            <p>Any version already on your computer is used where it is. The
+            versions up to 8.5 that still get security fixes can be downloaded
+            from Settings. The default is the newest version in active support, and
             each project can pick its own.</p>
           </details>
           <details>

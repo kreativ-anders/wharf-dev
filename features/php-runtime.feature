@@ -57,9 +57,9 @@ Feature: PHP runtime detection and selection
   # config/php.ini fails with "Unable to load dynamic library" (issue #5). So
   # the build Wharf downloads must already carry what projects commonly need.
   # Wharf serves PHP projects in general, so it takes static-php-cli's widest
-  # set, "bulk". Even that lacks pdo_sqlite, pdo_pgsql, xdebug, memcached,
-  # ldap and gettext. A project that needs one adopts a PHP that has it
-  # (dev/architecture.md §4b).
+  # set, "bulk". Even that lacks xdebug, memcached, ldap and gettext, and
+  # pdo_sqlite and pdo_pgsql by name; Swoole stands in for both. A
+  # project that needs one adopts a PHP that has it (dev/architecture.md §4b).
   Scenario: A downloaded build already carries intl and imagick
     Given the machine runs macOS or Linux
     When the user downloads PHP "8.4"

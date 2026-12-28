@@ -105,9 +105,9 @@
       <h1 id="page-title">XAMPP and MAMP alternatives, compared.</h1>
       <p class="lede">Wharf, Laravel Herd, Valet, Laragon and DDEV all run PHP
       projects on your own computer. They differ in price, in the systems they
-      run on and in what they bring along. Wharf keeps to PHP and the webserver:
-      it is free, open source and quick to set up, but it has no database of its
-      own.</p>
+      run on and in what they bring along. Wharf does less than
+      most of them, on purpose: PHP and the webserver, free and open source, and
+      no database.</p>
       <p class="cta">
         <a class="button" href="https://github.com/kreativ-anders/wharf-dev/releases/latest" data-pirsch-event="Download" data-pirsch-meta-place="compare-top">Download Wharf</a>
         <span class="dim">Free, for macOS, Windows and Linux</span>
@@ -146,13 +146,14 @@
         <p class="intro">Checked on 28 December 2026 against each maker’s own
         website and documentation. We did not install the other tools.
         “Not stated” means those pages do not answer the question; the tool may
-        still do it.</p>
+        still do it. We make Wharf, so we have a favourite. That is why the
+        sources are linked below.</p>
         <div class="table compare" role="region" aria-labelledby="table-title" tabindex="0">
         <table>
           <thead><tr><td></td><th scope="col">Wharf</th><th scope="col">XAMPP</th><th scope="col">MAMP</th><th scope="col">MAMP PRO</th><th scope="col">Laravel Herd</th><th scope="col">Laravel Valet</th><th scope="col">Laragon</th><th scope="col">DDEV</th></tr></thead>
           <tbody>
             <tr class="group"><th scope="rowgroup" colspan="9"><span>Price and licence</span></th></tr>
-            <tr><th scope="row">Price</th><td>free</td><td>free</td><td>free</td><td>€99 plus VAT, with one year of updates</td><td>free; Pro €99 a year</td><td>free</td><td>free for non-commercial use; commercial from $49 a year</td><td>free</td></tr>
+            <tr><th scope="row">Price</th><td>free</td><td>free</td><td>free</td><td>€99 plus VAT, once, with one year of updates</td><td>free; Pro €99 a year</td><td>free</td><td>free for non-commercial use; commercial from $49 a year</td><td>free</td></tr>
             <tr><th scope="row">Licence</th><td>MIT</td><td>GPL for the package</td><td class="unknown">not stated</td><td>commercial</td><td>proprietary</td><td>MIT</td><td>proprietary</td><td>Apache 2.0</td></tr>
           </tbody>
           <tbody>
@@ -164,22 +165,22 @@
           </tbody>
           <tbody>
             <tr class="group"><th scope="rowgroup" colspan="9"><span>How simple it is</span></th></tr>
-            <tr><th scope="row">Runs from</th><td>a window and a tray menu</td><td>a control panel</td><td>a window</td><td>a window</td><td>a window and a menu</td><td>the command line</td><td>a window and a menu</td><td>the command line</td></tr>
+            <tr><th scope="row">Runs from</th><td>a window and a tray menu</td><td>a control panel</td><td>a window</td><td>a window</td><td>a window and a menu</td><td>the command line</td><td>a window and a menu</td><td>the command line; an app is announced</td></tr>
             <tr><th scope="row">Your project lives in</th><td>any folder</td><td><code>htdocs</code></td><td>one document root you can change</td><td>a folder per site</td><td>folders you register</td><td>folders you register</td><td><code>laragon\www</code></td><td>any folder, plus a <code>.ddev</code> folder</td></tr>
             <tr><th scope="row">Address</th><td><code>name.localhost</code></td><td><code>localhost/folder</code></td><td><code>localhost:8888</code></td><td>a host name you choose</td><td><code>name.test</code></td><td><code>name.test</code></td><td><code>name.test</code></td><td><code>name.ddev.site</code></td></tr>
           </tbody>
           <tbody>
             <tr class="group"><th scope="rowgroup" colspan="9"><span>What each project gets</span></th></tr>
-            <tr><th scope="row">Its own PHP version</th><td>yes</td><td class="unknown">not stated</td><td>no, one version at a time</td><td>yes</td><td>yes</td><td>yes</td><td>documented as a switch for all projects</td><td>yes</td></tr>
+            <tr><th scope="row">Its own PHP version</th><td>yes</td><td class="unknown">not stated</td><td>no, one version at a time</td><td>yes</td><td>yes</td><td>yes</td><td>yes, says the download page; the docs show one switch for all</td><td>yes</td></tr>
             <tr><th scope="row">Webserver</th><td>nginx or Apache, per project</td><td>Apache</td><td>Apache or nginx</td><td>Apache or nginx, per site</td><td>nginx</td><td>nginx</td><td>Apache or nginx</td><td>nginx or Apache, per project</td></tr>
-            <tr><th scope="row">Trusted HTTPS</th><td>one switch</td><td class="unknown">not stated</td><td class="unknown">not stated</td><td>yes</td><td>yes</td><td>one command</td><td>one click</td><td>yes</td></tr>
+            <tr><th scope="row">HTTPS</th><td>one switch, mkcert</td><td>Apache answers on 443; setup not stated</td><td class="unknown">not stated</td><td>yes; on macOS, Firefox and Edge ask once per site; on Windows, browsers warn</td><td>one switch</td><td>one command</td><td>one click</td><td>yes, mkcert</td></tr>
             <tr><th scope="row">Open it on your phone, same network</th><td>yes, with a QR code</td><td class="unknown">not stated</td><td>with the NAMO app</td><td>with MAMP Viewer or NAMO</td><td class="unknown">not stated</td><td>after editing the nginx config</td><td class="unknown">not stated</td><td>after a config change</td></tr>
           </tbody>
           <tbody>
             <tr class="group"><th scope="rowgroup" colspan="9"><span>What comes with it</span></th></tr>
-            <tr><th scope="row">Database</th><td><strong>no</strong>, uses the one you run</td><td>MariaDB</td><td>MySQL</td><td>MySQL</td><td>Pro only</td><td>no, the docs suggest DBngin</td><td>MySQL, PostgreSQL</td><td>MariaDB, MySQL, PostgreSQL</td></tr>
+            <tr><th scope="row">Database</th><td><strong>no</strong>, bring your own</td><td>MariaDB</td><td>MySQL</td><td>MySQL</td><td>Pro only</td><td>no, the docs suggest DBngin</td><td>MySQL, PostgreSQL</td><td>MariaDB, MySQL, PostgreSQL</td></tr>
             <tr><th scope="row">Mail catcher</th><td><strong>no</strong></td><td class="unknown">not stated</td><td class="unknown">not stated</td><td>Mailpit</td><td>Pro only</td><td class="unknown">not stated</td><td>Mailpit</td><td>Mailpit</td></tr>
-            <tr><th scope="row">Public link to share</th><td><strong>no</strong></td><td class="unknown">not stated</td><td class="unknown">not stated</td><td class="unknown">not stated</td><td>Expose</td><td>ngrok, Expose or cloudflared</td><td>ngrok</td><td>ngrok or cloudflared</td></tr>
+            <tr><th scope="row">Public link to share</th><td><strong>no</strong></td><td class="unknown">not stated</td><td class="unknown">not stated</td><td class="unknown">not stated</td><td>Expose or ngrok</td><td>ngrok, Expose or cloudflared</td><td>ngrok</td><td>ngrok or cloudflared</td></tr>
           </tbody>
         </table>
         </div>
@@ -190,92 +191,58 @@
       <h2 id="tools-title">One by one</h2>
       <ul class="list">
         <li id="xampp">
-          <h3>XAMPP or Wharf</h3>
+          <h3>XAMPP and Wharf</h3>
           <div>
-            <p>XAMPP brings MariaDB, phpMyAdmin, Perl and an FTP server in one installer, on all three systems, and it is still updated. Keep it if you want the database in the same package.</p>
-            <p>Projects share one <code>htdocs</code> folder and one address there, and each installer carries one PHP version. In Wharf every project has its own address, PHP version and choice of nginx or Apache. See <a href="#from-xampp">how to move a project over</a>.</p>
-            <p class="sources">Sources: <a href="https://www.apachefriends.org/download.html">downloads</a>, <a href="https://www.apachefriends.org/about.html">licence</a>, <a href="https://www.apachefriends.org/faq_windows.html">Windows FAQ</a></p>
+            <p>XAMPP is the veteran here: there was a book about it in 2006. It dresses accordingly and still gets updates. One installer brings MariaDB, phpMyAdmin, Perl and an FTP server, on all three systems.</p>
+            <p>XAMPP serves every project from one <code>htdocs</code> folder, and each installer carries one PHP version. In Wharf every project has its own address, PHP version and choice of nginx or Apache. It has no database, no Perl and no book.</p>
+            <p class="sources">Sources: <a href="https://www.apachefriends.org/download.html">downloads</a>, <a href="https://www.apachefriends.org/about.html">licence and history</a>, <a href="https://www.apachefriends.org/blog.html">updates</a>, <a href="https://www.apachefriends.org/faq_windows.html">Windows FAQ</a>, <a href="https://www.apachefriends.org/faq_linux.html">Linux FAQ</a></p>
           </div>
         </li>
         <li id="mamp">
-          <h3>MAMP, MAMP PRO or Wharf</h3>
+          <h3>MAMP, MAMP PRO and Wharf</h3>
           <div>
-            <p>Both include MySQL. MAMP PRO adds Mailpit, snapshots, blueprints and deployment, which Wharf does not have.</p>
-            <p>MAMP’s own documentation says the free version is designed for one project at a time, and points to MAMP PRO for several with their own domains. Wharf runs several at once for free. It also runs on Linux.</p>
-            <p class="sources">Sources: <a href="https://documentation.mamp.info/en/MAMP-Mac/Explanation/Document-root/">document root</a>, <a href="https://www.mamp.info/en/mac/">MAMP PRO</a>, <a href="https://www.mamp.info/en/store/macos/">prices</a>, <a href="https://documentation.mamp.info/en/MAMP-PRO-Mac/Settings/Server/Mailpit/">Mailpit</a>, <a href="https://documentation.mamp.info/en/MAMP-PRO-Mac/MAMP-Viewer/">phones</a></p>
+            <p>Both MAMPs include MySQL. MAMP PRO adds Mailpit, snapshots and blueprints, and a WordPress site at the push of a button. Wharf has none of these.</p>
+            <p>The free MAMP is, in the words of its documentation, designed for working on one project at a time. That is sound advice for people, too. Several projects with their own domains are what MAMP PRO is for. Wharf runs several at once for free, and also on Linux.</p>
+            <p class="sources">Sources: <a href="https://documentation.mamp.info/en/MAMP-Mac/Explanation/Document-root/">document root</a>, <a href="https://www.mamp.info/en/mac/">MAMP PRO</a>, <a href="https://www.mamp.info/en/store/macos/">prices</a>, <a href="https://documentation.mamp.info/en/MAMP-PRO-Mac/Settings/Server/Mailpit/">Mailpit</a>, <a href="https://documentation.mamp.info/en/MAMP-PRO-Mac/Sites/Site/SSL/">HTTPS on macOS</a>, <a href="https://documentation.mamp.info/en/MAMP-PRO-Windows/Settings/Hosts/SSL/">on Windows</a>, <a href="https://documentation.mamp.info/en/MAMP-PRO-Mac/MAMP-Viewer/">phones</a></p>
           </div>
         </li>
         <li id="herd">
-          <h3>Laravel Herd or Wharf</h3>
+          <h3>Laravel Herd and Wharf</h3>
           <div>
-            <p>Herd is the closer fit for Laravel: it manages Node.js as well, and Pro adds databases, mail and debugging tools. It serves other PHP projects too.</p>
-            <p>Wharf also runs on Linux and Intel Macs, offers Apache beside nginx, and has no paid tier. Check one thing before you switch: new Laravel projects use SQLite, and the PHP that Wharf downloads on macOS and Linux lacks the driver Laravel needs for it. <a href="databases.html#drivers">Use a PHP that has it</a>, or MySQL.</p>
-            <p class="sources">Sources: <a href="https://herd.laravel.com/docs/macos/getting-started/installation">requirements</a>, <a href="https://herd.laravel.com/windows">prices and Linux</a>, <a href="https://herd.laravel.com/docs/macos/technology/php-versions">PHP versions</a>, <a href="https://herd.laravel.com/docs/macos/getting-started/databases">databases</a>, <a href="https://herd.laravel.com/eula">licence</a></p>
+            <p>Herd feels at home with Laravel and serves other PHP projects as well. It manages Node.js, and Pro adds databases, mail and debugging tools. If local servers had a best-dressed award, Herd would be on the list.</p>
+            <p>Wharf also runs on Linux and on Intel Macs, offers Apache beside nginx, and is free throughout. A new Laravel project, which uses SQLite, runs on both. Wharf does not manage <a href="databases.html">a database server</a>, though, and no paid version changes that.</p>
+            <p class="sources">Sources: <a href="https://herd.laravel.com/docs/macos/getting-started/installation">requirements</a>, <a href="https://herd.laravel.com/windows">prices and Linux</a>, <a href="https://herd.laravel.com/docs/macos/technology/php-versions">PHP versions</a>, <a href="https://herd.laravel.com/docs/macos/getting-started/databases">databases</a>, <a href="https://herd.laravel.com/docs/macos/sites/sharing-sites">sharing</a>, <a href="https://herd.laravel.com/docs/macos/extending-herd/supported-frameworks">frameworks</a>, <a href="https://herd.laravel.com/eula">licence</a></p>
           </div>
         </li>
         <li id="valet">
-          <h3>Laravel Valet or Wharf</h3>
+          <h3>Laravel Valet and Wharf</h3>
           <div>
-            <p>Valet is free, open source and small. If you are at home in the terminal and work on a Mac, it covers PHP versions per site, HTTPS and public links.</p>
-            <p>Wharf does the same local work from a window, and on Windows and Linux too. Valet starts its services with your Mac. Wharf runs only while it is open.</p>
+            <p>Valet really does park your sites: the command is <code>valet park</code>. It is small, free and open source, and handles PHP versions per site, HTTPS and public links from the terminal, on a Mac.</p>
+            <p>Wharf does the local part from a window, on Windows and Linux as well. Valet starts its services with your Mac. Wharf runs only while it is open.</p>
             <p class="sources">Sources: <a href="https://laravel.com/docs/12.x/valet">documentation</a>, <a href="https://github.com/laravel/valet">source</a></p>
           </div>
         </li>
         <li id="laragon">
-          <h3>Laragon or Wharf</h3>
+          <h3>Laragon and Wharf</h3>
           <div>
-            <p>Laragon’s full package has MySQL, PostgreSQL, Redis, Node.js and Python ready to use on Windows. That is far more than Wharf installs.</p>
-            <p>Laragon is made for Windows, and commercial use needs a paid licence. Wharf is free for client work, and the setup is the same on a Mac or a Linux machine.</p>
-            <p class="sources">Sources: <a href="https://laragon.org/download">downloads</a>, <a href="https://laragon.org/pricing">prices</a>, <a href="https://laragon.org/eula">licence</a>, <a href="https://laragon.org/docs/multi-version">PHP versions</a>, <a href="https://laragon.org/docs/mailpit">Mailpit</a></p>
+            <p>Laragon is pleasantly unspectacular: you start it and get on with your work. Its full package has MySQL, PostgreSQL, Redis, Node.js and Python on board. Its maker calls it “lightning-fast”. We have not held a stopwatch to it.</p>
+            <p>Laragon is made for Windows, and commercial use needs a paid licence. Wharf installs far less, is free for client work, and is the same app on a Mac or a Linux machine.</p>
+            <p class="sources">Sources: <a href="https://laragon.org/download">downloads</a>, <a href="https://laragon.org/pricing">prices</a>, <a href="https://laragon.org/eula">licence</a>, <a href="https://laragon.org/docs/multi-version">PHP versions</a>, <a href="https://laragon.org/docs/mailpit">Mailpit</a>, <a href="https://laragon.org/docs/quick-share">sharing</a></p>
           </div>
         </li>
         <li id="ddev">
-          <h3>DDEV or Wharf</h3>
+          <h3>DDEV and Wharf</h3>
           <div>
-            <p>DDEV is the better choice for a team. Its settings live in the project, so everyone gets the same PHP, webserver and database. Wharf has nothing like that.</p>
-            <p>DDEV needs a Docker provider and is run from the terminal. Wharf starts nginx, Apache and PHP as ordinary programs, and one person can set up a project without either.</p>
-            <p class="sources">Sources: <a href="https://docs.ddev.com/en/stable/">requirements</a>, <a href="https://docs.ddev.com/en/stable/users/configuration/config/">config options</a>, <a href="https://docs.ddev.com/en/stable/users/extend/database-types/">databases</a>, <a href="https://docs.ddev.com/en/stable/users/topics/sharing/">sharing</a>, <a href="https://github.com/ddev/ddev">licence</a></p>
+            <p>“Works on my machine” is no excuse with DDEV. Its settings live in the project, so the whole team gets the same PHP, webserver and database. Wharf has nothing like that.</p>
+            <p>DDEV needs a Docker provider and is run from the terminal; a graphical app is announced. Wharf starts nginx, Apache and PHP as ordinary programs and is made for one person at one computer.</p>
+            <p class="sources">Sources: <a href="https://docs.ddev.com/en/stable/">requirements</a>, <a href="https://docs.ddev.com/en/stable/users/configuration/config/">config options</a>, <a href="https://docs.ddev.com/en/stable/users/extend/database-types/">databases</a>, <a href="https://docs.ddev.com/en/stable/users/usage/developer-tools/">Mailpit</a>, <a href="https://docs.ddev.com/en/stable/users/topics/sharing/">sharing</a>, <a href="https://ddev.com/">news</a>, <a href="https://github.com/ddev/ddev">licence</a></p>
           </div>
         </li>
       </ul>
     </section>
 
-    <section id="from-xampp" class="band" aria-labelledby="from-title">
+    <section id="others" class="band" aria-labelledby="others-title">
       <div class="wrap split">
-        <div>
-          <h2 id="from-title">From XAMPP to Wharf</h2>
-          <p class="dim">You can keep XAMPP installed and go back at any time.</p>
-        </div>
-        <ol class="steps">
-          <li>
-            <h3>Stop Apache in the XAMPP control panel</h3>
-            <p>XAMPP and Wharf both answer on ports 80 and 443, so only one of
-            them can run its webserver. MariaDB can keep running. XAMPP starts
-            and stops the two separately.</p>
-          </li>
-          <li>
-            <h3>Add the project folder in Wharf</h3>
-            <p>Choose “Add project…” and pick the folder inside
-            <code>htdocs</code>. It can stay there.</p>
-          </li>
-          <li>
-            <h3>Check the database host</h3>
-            <p>Use <code>127.0.0.1</code> and port 3306 in the project’s
-            settings. <a href="databases.html">Why <code>localhost</code> often
-            fails</a>.</p>
-          </li>
-          <li>
-            <h3>Change the site’s own address</h3>
-            <p>The project moves from <code>localhost/my-site</code> to
-            <code>my-site.localhost</code>. WordPress, for example, keeps its
-            address in the database and redirects to the old one until you
-            change it.</p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <section id="others" class="wrap split" aria-labelledby="others-title">
       <h2 id="others-title">Other tools worth a look</h2>
       <div>
         <p>If you want free, open source and a database in the same app, look at
@@ -283,10 +250,11 @@
         <a href="https://github.com/Env-Kit/envkit">EnvKit</a>. Both run on
         macOS, Windows and Linux without Docker. For WordPress alone,
         <a href="https://localwp.com/">Local</a> installs the site for you.</p>
-        <p>Did we get something wrong, or has it changed?
+        <p>Did we get something wrong, or has something changed?
         <a href="https://github.com/kreativ-anders/wharf-dev/issues">Tell us on
         GitHub</a> and we will correct it. All product names belong to their
         owners.</p>
+      </div>
       </div>
     </section>
 

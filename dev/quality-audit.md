@@ -18,7 +18,9 @@ point is judgement, and a checker that cries wolf gets ignored.
    `compare.html`, check every price, version and system against the linked
    sources and move the date in its table intro and JSON-LD; a claim nothing
    confirms becomes "not stated". Do this at least every three months: German
-   law (§ 6 UWG) allows a comparison only if it is verifiable and fair.
+   law (§ 6 UWG) allows a comparison only if it is verifiable and fair. The
+   page states differences and does not advertise switching. A joke is fine as
+   long as the maker of the other tool could laugh at it too.
 3. **Code, without changing behaviour** — `daemon/` and `gui/`. Dead code,
    duplication, missing error handling at the edges (processes, files,
    network), error messages that do not name the fix (CLAUDE.md §4), and

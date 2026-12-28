@@ -125,9 +125,9 @@
           service that starts with Windows.</p></li>
           <li><h3>Linux</h3><p>Your distribution’s package, on Debian and Ubuntu
           <code>sudo apt install mariadb-server</code>.</p></li>
-          <li><h3>From XAMPP or MAMP</h3><p>Their database works too. Start it
-          there and leave their webserver off. XAMPP uses port 3306, MAMP
-          8889.</p></li>
+          <li><h3>XAMPP or MAMP</h3><p>Their database works too: XAMPP’s on
+          port 3306, MAMP’s on 8889. Leave XAMPP’s Apache off, because it uses
+          the same ports as Wharf, 80 and 443.</p></li>
         </ul>
       </div>
     </section>
@@ -150,9 +150,10 @@ GRANT ALL ON my_site.* TO 'my_site'@'127.0.0.1';</pre>
       <h2 id="host-title">Connect to 127.0.0.1, not localhost</h2>
       <div>
         <p>On macOS and Linux, PHP reads <code>localhost</code> as “use the
-        socket file”, and looks for it where that PHP was built to look. Your
-        database usually keeps it somewhere else. With <code>127.0.0.1</code>
-        PHP connects over the network port, which works with any of them.</p>
+        socket file”, and looks for it in one fixed place. That works
+        only if the database keeps its file there. On Debian and Ubuntu it is
+        somewhere else. With <code>127.0.0.1</code> PHP connects
+        over the network port and needs no file.</p>
         <div class="table">
           <table>
             <thead><tr><th scope="col">Project</th><th scope="col">Where</th><th scope="col">Setting</th></tr></thead>
@@ -190,15 +191,22 @@ GRANT ALL ON my_site.* TO 'my_site'@'127.0.0.1';</pre>
     <section id="drivers" class="wrap split" aria-labelledby="drivers-title">
       <h2 id="drivers-title">SQLite and PostgreSQL</h2>
       <div>
-        <p>MySQL and MariaDB work with every PHP that Wharf downloads. The
-        downloads for macOS and Linux leave out <code>pdo_sqlite</code> and
-        <code>pdo_pgsql</code>, the drivers Laravel uses for SQLite and
-        PostgreSQL. A new Laravel project starts with SQLite, so it needs a
-        different PHP or a MySQL database.</p>
-        <p>Install a PHP that has the driver, for example with
-        <code>brew install php</code>, or your distribution’s PHP with its
-        SQLite or PostgreSQL package. Then open Settings, PHP and choose “Re-scan”. <a href="php-versions.html">How Wharf handles several PHP
+        <p>SQLite works with the PHP that Wharf downloads, on every system. A new
+        Laravel project starts with SQLite and needs no database server.</p>
+        <p>PostgreSQL works on Linux, and on macOS with PHP 8.5. With PHP 8.2 to
+        8.4 on macOS, a connection through PDO hangs until PHP gives up. On
+        Windows the PostgreSQL driver is not switched on.</p>
+        <p>One catch on macOS and Linux: both drivers come from the Swoole
+        extension, so PHP does not list <code>pdo_sqlite</code> or
+        <code>pdo_pgsql</code>. Composer refuses a package that requires one of
+        them by name, and PHP’s newer <code>Pdo\Sqlite</code> class is missing.
+        For such a project, install a PHP that has the extension, for example
+        with <code>brew install php</code> or your distribution’s PHP with its
+        SQLite or PostgreSQL package. Then open Settings, PHP and choose
+        “Re-scan”. <a href="php-versions.html">How Wharf handles several PHP
         versions</a>.</p>
+        <p>We tested this in December 2026 on a Mac with Apple silicon and on
+        Linux.</p>
         <p>A database that Wharf installs and starts itself is on the roadmap.
         If you need one in the package today, the
         <a href="compare.html">comparison</a> lists the tools that have it.</p>
