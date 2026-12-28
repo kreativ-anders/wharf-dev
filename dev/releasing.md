@@ -68,7 +68,7 @@ gate ──► bump (button only) ──► build: macOS · Linux · Windows ─
 
 | Job | Does | Why it is shaped like this |
 |---|---|---|
-| `gate` | On a tag push, checks the tag equals `v` + pubspec's version; then `gofmt`, `make check cross` | Nothing is bumped or built on a red tree. A tag that disagrees with the pubspec would ship files named after one version and an app that reports another |
+| `gate` | Calls [`tests.yml`](../.github/workflows/tests.yml), the workflow every pull request runs. On a tag push, checks the tag equals `v` + pubspec's version; then `gofmt`, `make check cross` | Nothing is bumped or built on a red tree. A tag that disagrees with the pubspec would ship files named after one version and an app that reports another |
 | `bump` | `tool/version.sh release`, then `git push --atomic` | Atomic, so a tag never lands without its version commit. The version input goes through `env`, never pasted into the script |
 | `build` | One leg per OS: on Windows first the `internal/ipc` tests, whose access-list test the Linux gate cannot run; then `flutter build` (which embeds a stamped wharfd), checks that the embedded daemon reports the right version and, on macOS, is universal; then packages it | A platform is only built on its own OS. The check exists because a wrong daemon inside a right app is invisible until someone runs it |
 | `release` | Prepends the section to `CHANGELOG.md` and pushes it to `main`; writes `SHA256SUMS`; publishes the GitHub release with the changelog section and the checksums as its notes | One job after all builds, so there is never a release missing a platform |
@@ -80,7 +80,8 @@ Rules the pipeline keeps, each learned the hard way in finanzgecko:
   that `needs` a skipped one unless the condition contains a status-check
   function. Without it, only the button path ever builds, and the run still
   shows green.
-- **Flutter is pinned** (`FLUTTER_VERSION` in the workflow), and Go is pinned
+- **Flutter is pinned** (`FLUTTER_VERSION` in `tests.yml`, which hands it to
+  the release builds), and Go is pinned
   by `daemon/go.mod`. A floating toolchain changes what a tag builds without a
   commit. Raise the pin on purpose, after `make check` passes locally.
 - **One versioned file per platform**, and no unversioned copy beside it.
@@ -94,9 +95,14 @@ Rules the pipeline keeps, each learned the hard way in finanzgecko:
 - **Every action is pinned to a commit SHA**, the tag it came from in a
   comment. A tag can be moved to other code without a commit here.
 - **Dependabot proposes updates, weekly** (`.github/dependabot.yml`): Go
-  modules, pub packages and the pinned actions. It is not a workflow, and
-  its pull requests run no CI, so `make check` locally before merging one.
+  modules, pub packages and the pinned actions. It is not a workflow;
+  its pull requests run `tests.yml` like any other.
   Flutter's own pin it does not see.
+- **Every pull request runs the gate's tests**, on Linux only: `gofmt` and
+  `make check cross`. Until December 2026 there was no PR CI and `make check`
+  was left to whoever merged. The macOS and Windows app builds and the
+  Windows-only `internal/ipc` test still run only in the release workflow; a
+  test build (§2) covers them before a merge that touches platform code.
 - **Read-only by default.** Only `bump` and `release` get `contents: write`;
   the build legs, which run third-party actions, cannot push or publish.
 - **`SHA256SUMS` proves integrity, not authenticity.** It is unsigned, and

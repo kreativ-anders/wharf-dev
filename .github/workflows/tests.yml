@@ -1,0 +1,73 @@
+name: Tests
+
+# INFO: Runs on every pull request, and as the release workflow's gate: one
+# definition, so a green pull request passes what a release checks (dev/releasing.md §3).
+
+# WARNING: No `paths:` filter: a required check that never starts blocks its
+# pull request for good.
+on:
+  pull_request:
+  workflow_call:
+    outputs:
+      flutter-version:
+        description: "The pinned Flutter, for the release builds"
+        value: ${{ jobs.tests.outputs.flutter-version }}
+
+# WARNING: Actions are pinned to a commit, as in release.yml.
+permissions:
+  contents: read
+
+# INFO: A new push to a pull request replaces its running tests; a release's never.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # WARNING: Pinned, not floating: a new Flutter can change what a tagged build
+  # produces without a commit here. Go is pinned by daemon/go.mod.
+  FLUTTER_VERSION: "3.50.4"
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      flutter-version: ${{ env.FLUTTER_VERSION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: daemon/go.mod
+          cache: false # no dependencies to cache
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      # WARNING: A tag that disagrees with the pubspec would ship assets named after
+      # one version and an app that reports another.
+      - name: Tag matches gui/pubspec.yaml
+        if: startsWith(github.ref, 'refs/tags/')
+        run: bash tool/version.sh check-tag "$GITHUB_REF_NAME"
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l daemon)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::not gofmt-ed (run make fmt): $unformatted"
+            exit 1
+          fi
+
+      # INFO: `flutter test` compiles the tray and window plugins' native code.
+      - name: Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang pkg-config libgtk-3-dev libx11-dev libxi-dev
+
+      # INFO: Both halves, both sync guards, the GUI against the real daemon, and
+      # every OS the daemon must still compile for.
+      - run: make check cross
