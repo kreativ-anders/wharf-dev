@@ -352,6 +352,16 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # INFO: Without the version, releases/latest/download/<name> stays one address
+      # for every release (dev/releasing.md §5).
+      - name: File names without the version
+        run: |
+          for f in dist/Wharf-*; do
+            new="${f/-${TAG#v}-/-}"
+            [ "$new" != "$f" ] || { echo "::error::$f does not carry the version ${TAG#v}"; exit 1; }
+            mv "$f" "$new"
+          done
+
       # WARNING: `sha256sum Wharf-*`, not `*`: the redirect creates SHA256SUMS before
       # the command runs, and `*` would hash the empty file into itself. The
       # notes claim integrity, not authenticity — SHA256SUMS is unsigned.

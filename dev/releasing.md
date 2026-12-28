@@ -123,6 +123,11 @@ the release leg, so the file someone tested by hand is the one CI ships.
 | Linux | `packaging/linux/build_appimage.sh` | `Wharf-<version>-linux-x64.AppImage`: the bundle with `wharfd` next to `wharf_gui`, one file, no install. `appimagetool` is pinned and checksum-verified |
 | Windows | `packaging/windows/wharf.iss` (Inno Setup) | `Wharf-<version>-windows-x64-setup.exe`: Program Files, a Start menu entry, an uninstaller. Not code-signed, by decision: a Windows code-signing certificate is a yearly cost a free tool does not carry. SmartScreen warns once ("More info" → "Run anyway"); `SHA256SUMS` still proves the download is intact |
 
+The version is in the name of a local or test build only. The `release` job
+takes it out, so `releases/latest/download/Wharf-mac.dmg` always leads to the
+newest file; the tag, the app and the installer still carry the version. The
+endings must stay as they are: the app's update check finds its file by them.
+
 None of them puts anything the user keeps next to the app: the root is
 `~/Wharf` (`dev/architecture.md` §5), so a read-only mount or Program Files
 works, and an uninstall leaves projects and PHP builds alone. The installer's
