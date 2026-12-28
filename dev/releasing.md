@@ -70,7 +70,7 @@ gate ──► bump (button only) ──► build: macOS · Linux · Windows ─
 |---|---|---|
 | `gate` | On a tag push, checks the tag equals `v` + pubspec's version; then `gofmt`, `make check cross` | Nothing is bumped or built on a red tree. A tag that disagrees with the pubspec would ship files named after one version and an app that reports another |
 | `bump` | `tool/version.sh release`, then `git push --atomic` | Atomic, so a tag never lands without its version commit. The version input goes through `env`, never pasted into the script |
-| `build` | One leg per OS: `flutter build` (which embeds a stamped wharfd), checks that the embedded daemon reports the right version and, on macOS, is universal; then packages it | A platform is only built on its own OS. The check exists because a wrong daemon inside a right app is invisible until someone runs it |
+| `build` | One leg per OS: on Windows first the `internal/ipc` tests, whose access-list test the Linux gate cannot run; then `flutter build` (which embeds a stamped wharfd), checks that the embedded daemon reports the right version and, on macOS, is universal; then packages it | A platform is only built on its own OS. The check exists because a wrong daemon inside a right app is invisible until someone runs it |
 | `release` | Prepends the section to `CHANGELOG.md` and pushes it to `main`; writes `SHA256SUMS`; publishes the GitHub release with the changelog section and the checksums as its notes | One job after all builds, so there is never a release missing a platform |
 
 Rules the pipeline keeps, each learned the hard way in finanzgecko:
@@ -93,6 +93,10 @@ Rules the pipeline keeps, each learned the hard way in finanzgecko:
   them, failed at start with `STATUS_DLL_NOT_FOUND`.
 - **Every action is pinned to a commit SHA**, the tag it came from in a
   comment. A tag can be moved to other code without a commit here.
+- **Dependabot proposes updates, weekly** (`.github/dependabot.yml`): Go
+  modules, pub packages and the pinned actions. It is not a workflow, and
+  its pull requests run no CI, so `make check` locally before merging one.
+  Flutter's own pin it does not see.
 - **Read-only by default.** Only `bump` and `release` get `contents: write`;
   the build legs, which run third-party actions, cannot push or publish.
 - **`SHA256SUMS` proves integrity, not authenticity.** It is unsigned, and

@@ -45,7 +45,7 @@ env:
   # WARNING: Pinned, not floating: a new Flutter can change what a tagged build
   # produces without a commit here. Raise it deliberately, after `make check`
   # passes locally on the new version. Go is pinned by daemon/go.mod.
-  FLUTTER_VERSION: "3.47.4"
+  FLUTTER_VERSION: "3.50.4"
 
 jobs:
   # INFO: Nothing is bumped, built or released unless this is green.
@@ -54,12 +54,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: daemon/go.mod
           cache: false # no dependencies to cache
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -77,6 +77,12 @@ jobs:
             echo "::error::not gofmt-ed (run make fmt): $unformatted"
             exit 1
           fi
+
+      # INFO: `flutter test` compiles the tray and window plugins' native code.
+      - name: Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang pkg-config libgtk-3-dev libx11-dev libxi-dev
 
       # INFO: Both halves, both sync guards, the GUI against the real daemon, and
       # every OS the daemon must still compile for.
@@ -151,12 +157,12 @@ jobs:
           ref: ${{ needs.bump.outputs.tag || github.ref }}
           fetch-depth: 0 # `version.sh describe` needs the tags
 
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: daemon/go.mod
           cache: false
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -170,11 +176,17 @@ jobs:
           echo "VERSION=$v" >> "$GITHUB_ENV"
           echo "ASSET_VERSION=${v//+/-}" >> "$GITHUB_ENV"
 
+      # INFO: The gate runs on Linux, so the token file's Windows access list is
+      # only ever tested here.
+      - name: Windows-only daemon tests
+        if: matrix.platform == 'windows'
+        run: cd daemon && go test -v ./internal/ipc
+
       - name: Linux build tools
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev
 
       # INFO: macOS and Windows build wharfd inside the Flutter build (the "Embed
       # wharfd" Xcode phase, universal for a release build; the CMake target in
@@ -299,7 +311,7 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/private_keys/AuthKey.p8"
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wharf-${{ matrix.platform }}
           path: Wharf-*
@@ -335,7 +347,7 @@ jobs:
           git diff --cached --quiet || git commit -m "📝 Changelog for $TAG"
           git push origin HEAD:main
 
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
           merge-multiple: true
@@ -359,7 +371,7 @@ jobs:
             echo "Check with \`shasum -a 256 <file>\` (macOS, Linux) or \`certutil -hashfile <file> SHA256\` (Windows)."
           } > "$RUNNER_TEMP/notes.md"
 
-      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           tag_name: ${{ env.TAG }}
           name: Wharf ${{ env.TAG }}

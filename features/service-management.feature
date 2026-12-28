@@ -32,6 +32,7 @@ Feature: Webserver service management
     And project "legacy-app" has "webserver_override: apache" in its config
     When "legacy-app" is started
     Then "legacy-app" is served by its own "apache" instance, listening only on loopback
+    And that instance refuses a request for any name but "legacy-app.localhost" or an address
     And the global "nginx" instance forwards "legacy-app.localhost" to it
     And "legacy-app" is reachable at "http://legacy-app.localhost", without a port
     And PHP in "legacy-app" sees port 80, so Kirby builds its links without a port

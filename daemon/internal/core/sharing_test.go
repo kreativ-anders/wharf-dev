@@ -84,8 +84,9 @@ func TestSharingARunningProjectOnTheNetwork(t *testing.T) {
 	if got := h.project("my-kirby-site"); !got.Shared || got.ShareURL != "http://192.168.1.23:8800" {
 		t.Fatalf("shared = %v at %q, want http://192.168.1.23:8800", got.Shared, got.ShareURL)
 	}
+	// INFO: And port 8800 is opened on "192.168.1.23" only
 	conf := h.readGenerated("nginx.conf")
-	block := "# Shared on the network: every device may reach this block.\nserver {\n  listen 8800;\n  allow all;"
+	block := "# Shared on the network: every device may reach this block.\nserver {\n  listen 192.168.1.23:8800;\n  allow all;"
 	if !strings.Contains(conf, block) || !strings.Contains(conf, "server_name 192.168.1.23;") {
 		t.Fatalf("the front door does not open port 8800 to every device:\n%s", conf)
 	}
@@ -109,8 +110,8 @@ func TestSharingARunningProjectOnTheNetwork(t *testing.T) {
 	}
 	apache := h.readGenerated("apache.conf")
 	for _, want := range []string{
-		"Listen 8800\n",
-		"<VirtualHost *:8800>\n  " + `SetEnvIf Remote_Addr "." WHARF_SHARED`,
+		"Listen 192.168.1.23:8800\n",
+		"<VirtualHost 192.168.1.23:8800>\n  " + `SetEnvIf Remote_Addr "." WHARF_SHARED`,
 		"ServerName 192.168.1.23",
 		`<If "! -R '127.0.0.0/8' && ! -R '::1/128' && -z reqenv('WHARF_SHARED')">`,
 	} {
@@ -163,7 +164,7 @@ func TestASharedProjectKeepsItsPort(t *testing.T) {
 	if got := restarted.lanPort("my-kirby-site"); got != 8802 {
 		t.Fatalf("moved to port %d, want 8802", got)
 	}
-	if !strings.Contains(restarted.readGenerated("nginx.conf"), "listen 8802;") {
+	if !strings.Contains(restarted.readGenerated("nginx.conf"), "listen 192.168.1.23:8802;") {
 		t.Fatal("the front door does not listen on the new port")
 	}
 }
@@ -178,14 +179,14 @@ func TestSharingEndsWithTheProject(t *testing.T) {
 	if err := h.d.StopProject(h.ctx(), "my-kirby-site"); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(h.readGenerated("nginx.conf"), "listen 8800") {
+	if strings.Contains(h.readGenerated("nginx.conf"), "listen 192.168.1.23:8800") {
 		t.Fatal("port 8800 is still open once the project stopped")
 	}
 	// INFO: And starting it again does not share it again
 	if err := h.d.StartProject(h.ctx(), "my-kirby-site"); err != nil {
 		t.Fatal(err)
 	}
-	if h.project("my-kirby-site").Shared || strings.Contains(h.readGenerated("nginx.conf"), "listen 8800") {
+	if h.project("my-kirby-site").Shared || strings.Contains(h.readGenerated("nginx.conf"), "listen 192.168.1.23:8800") {
 		t.Fatal("a restarted project is shared again without being asked")
 	}
 
@@ -209,7 +210,7 @@ func TestStoppingSharingLeavesTheProjectRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	conf := h.readGenerated("nginx.conf")
-	if strings.Contains(conf, "listen 8800") || strings.Contains(conf, "allow all;") {
+	if strings.Contains(conf, "listen 192.168.1.23:8800") || strings.Contains(conf, "allow all;") {
 		t.Fatalf("port 8800 is still open:\n%s", conf)
 	}
 	if got := h.project("my-kirby-site"); got.State != "running" || got.Shared || !strings.Contains(conf, "server_name my-kirby-site.localhost;") {
@@ -268,7 +269,7 @@ func TestAProjectOnTheOtherWebserverIsSharedThroughTheFrontDoor(t *testing.T) {
 	// port included, and the port it used.
 	conf := h.readGenerated("nginx.conf")
 	for _, want := range []string{
-		"listen 8800;\n  allow all;",
+		"listen 192.168.1.23:8800;\n  allow all;",
 		"proxy_pass http://127.0.0.1:" + strconv.Itoa(p.Port) + ";",
 		"proxy_set_header Host $http_host;",
 		"proxy_set_header X-Forwarded-Port $server_port;",
@@ -297,7 +298,7 @@ func TestAProjectOnTheOtherWebserverIsSharedThroughTheFrontDoor(t *testing.T) {
 	h.share("legacy-app")
 	front := h.readGenerated("apache.conf")
 	for _, want := range []string{
-		"<VirtualHost *:8800>\n  SetEnvIf Remote_Addr \".\" WHARF_SHARED",
+		"<VirtualHost 192.168.1.23:8800>\n  SetEnvIf Remote_Addr \".\" WHARF_SHARED",
 		`RequestHeader set X-Forwarded-Port "8800"`,
 		"ProxyPreserveHost On",
 	} {
@@ -320,7 +321,7 @@ func TestSharingAProjectWithSSLOverHTTPS(t *testing.T) {
 		t.Fatalf("shared at %q", got)
 	}
 	conf := h.readGenerated("nginx.conf")
-	shared := conf[strings.Index(conf, "listen 8800 ssl;"):]
+	shared := conf[strings.Index(conf, "listen 192.168.1.23:8800 ssl;"):]
 	cert := servedCert(t, shared, "ssl_certificate")
 	if len(cert.IPAddresses) != 1 || !cert.IPAddresses[0].Equal(net.ParseIP("192.168.1.23")) {
 		t.Fatalf("the shared port serves a certificate for %v", cert.IPAddresses)
@@ -350,7 +351,7 @@ func TestSharingAProjectWithSSLOverHTTPS(t *testing.T) {
 	}
 	apache := h.readGenerated("apache.conf")
 	for _, want := range []string{
-		"Listen 8800 https",
+		"Listen 192.168.1.23:8800 https",
 		`SetEnvIf Request_URI "^/wharf-network-ca\.crt$" WHARF_SHARED`,
 		"ForceType application/x-x509-ca-cert",
 	} {
@@ -407,7 +408,7 @@ func TestANewAddressIsServedWithoutANewAuthority(t *testing.T) {
 	// authority, And the front door serves "my-kirby-site" at
 	// "https://192.168.1.42:8800"
 	conf := h.readGenerated("nginx.conf")
-	cert := servedCert(t, conf[strings.Index(conf, "listen 8800 ssl;"):], "ssl_certificate")
+	cert := servedCert(t, conf[strings.Index(conf, "listen 192.168.1.42:8800 ssl;"):], "ssl_certificate")
 	if !cert.IPAddresses[0].Equal(net.ParseIP("192.168.1.42")) || !strings.Contains(conf, "server_name 192.168.1.42;") {
 		t.Fatalf("the front door serves %v:\n%s", cert.IPAddresses, conf)
 	}
@@ -456,7 +457,7 @@ func TestReplacingTheNetworkCertificateAuthority(t *testing.T) {
 		t.Fatal(err)
 	}
 	conf := h.readGenerated("nginx.conf")
-	if err := servedCert(t, conf[strings.Index(conf, "listen 8800 ssl;"):], "ssl_certificate").CheckSignatureFrom(ca); err != nil {
+	if err := servedCert(t, conf[strings.Index(conf, "listen 192.168.1.23:8800 ssl;"):], "ssl_certificate").CheckSignatureFrom(ca); err != nil {
 		t.Fatalf("the shared port is not served with the new authority's certificate: %v", err)
 	}
 }

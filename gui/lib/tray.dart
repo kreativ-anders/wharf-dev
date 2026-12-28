@@ -1,7 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
-import 'package:tray_manager/tray_manager.dart';
+import 'package:flutter/foundation.dart';
+// TODO(tray): move to the native API once tray_manager removes legacy.dart.
+import 'package:tray_manager/legacy.dart';
+
 import 'daemon.dart';
 import 'folders.dart';
 import 'models/state.dart';
@@ -17,7 +19,11 @@ class TrayController with TrayListener {
     required this.onOpenWindow,
     required this.onAddProject,
     required this.onQuit,
-  });
+    TrayManager? manager,
+  }) : _manager = manager ?? trayManager;
+
+  /// The native tray; tests pass a fake.
+  final TrayManager _manager;
 
   final Daemon daemon;
   final VoidCallback onOpenWindow;
@@ -33,15 +39,15 @@ class TrayController with TrayListener {
   static const _quit = 'quit';
 
   Future<void> start() async {
-    trayManager.addListener(this);
+    _manager.addListener(this);
     daemon.addListener(rebuildMenu);
     await rebuildMenu();
   }
 
   Future<void> dispose() async {
     daemon.removeListener(rebuildMenu);
-    trayManager.removeListener(this);
-    await trayManager.destroy();
+    _manager.removeListener(this);
+    await _manager.destroy();
   }
 
   /// macOS wants a template image so the icon follows the menu bar's theme —
@@ -74,7 +80,8 @@ class TrayController with TrayListener {
     final shown = [
       connected,
       state.anyRunning,
-      for (final p in state.projects) '${p.name} ${_marker(p)} ${p.actions} ${p.url} ${p.isRunning}',
+      for (final p in state.projects)
+        '${p.name} ${_marker(p)} ${p.actions} ${p.url} ${p.isRunning}',
     ].join('\n');
     if (shown == _shown) return;
     _shown = shown;
@@ -106,14 +113,10 @@ class TrayController with TrayListener {
 
     if (_iconRunning != state.anyRunning) {
       _iconRunning = state.anyRunning;
-      await trayManager.setIcon(iconPath(running: state.anyRunning), isTemplate: Platform.isMacOS);
+      await _manager.setIcon(iconPath(running: state.anyRunning), isTemplate: Platform.isMacOS);
     }
-    await trayManager.setContextMenu(Menu(items: items));
-    try {
-      await trayManager.setToolTip(state.anyRunning ? 'Wharf — running' : 'Wharf — idle');
-    } on MissingPluginException {
-      // INFO: Linux's AppIndicator tray has no tooltip; the icon already says it.
-    }
+    await _manager.setContextMenu(Menu(items: items));
+    await _manager.setToolTip(state.anyRunning ? 'Wharf — running' : 'Wharf — idle');
   }
 
   String _marker(Project p) {
@@ -123,10 +126,10 @@ class TrayController with TrayListener {
   }
 
   @override
-  void onTrayIconMouseDown() => trayManager.popUpContextMenu();
+  void onTrayIconMouseDown() => _manager.popUpContextMenu();
 
   @override
-  void onTrayIconRightMouseDown() => trayManager.popUpContextMenu();
+  void onTrayIconRightMouseDown() => _manager.popUpContextMenu();
 
   @override
   void onTrayMenuItemClick(MenuItem menuItem) {

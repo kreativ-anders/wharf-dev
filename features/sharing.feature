@@ -21,6 +21,7 @@ Feature: Sharing a project on the network
     Given "my-kirby-site" is running without SSL
     When the user chooses "Share" for "my-kirby-site"
     Then the front door serves "my-kirby-site" to every device on the network at "http://192.168.1.23:8800"
+    And port 8800 is opened on "192.168.1.23" only, not on other networks this machine is on
     And the GUI shows that URL as a QR code and as text
     And PHP is told the host and port the phone used
     And "my-kirby-site.localhost" still answers this machine only

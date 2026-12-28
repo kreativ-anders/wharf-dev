@@ -24,6 +24,30 @@ func (d *Daemon) RefreshPHP(ctx context.Context) []php.Install {
 	return installs
 }
 
+// ensureStaticINIs gives builds an earlier Wharf downloaded their php.ini.
+func (d *Daemon) ensureStaticINIs() {
+	vendor := filepath.Join(d.root.Bin(), "php")
+	entries, err := os.ReadDir(vendor)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		dir := filepath.Join(vendor, e.Name())
+		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(dir, "php.ini")); err == nil {
+			continue
+		}
+		wrote, err := php.EnsureStaticINI(dir)
+		if err != nil {
+			d.log.Warn("could not write php.ini beside a downloaded PHP", "dir", dir, "err", err)
+		} else if wrote {
+			d.log.Info("wrote php.ini beside a downloaded PHP", "dir", dir)
+		}
+	}
+}
+
 // PHPInstalls returns the cached detection result.
 func (d *Daemon) PHPInstalls() []php.Install {
 	if p := d.phpInstalls.Load(); p != nil {
@@ -222,6 +246,18 @@ func phpInUse(cfg *config.Config, version string) error {
 		return conflict("PHP %s is used by %s — choose another PHP version for it first", version, users[0])
 	}
 	return conflict("PHP %s is used by %s — choose another PHP version for them first", version, strings.Join(users, ", "))
+}
+
+// phpUses is phpInUse for every install: the same words RemovePHP would
+// refuse with, so the picker and the refusal cannot disagree.
+func phpUses(cfg *config.Config, installs []php.Install) map[string]string {
+	out := map[string]string{}
+	for _, in := range installs {
+		if err := phpInUse(cfg, in.Version); err != nil {
+			out[in.Version] = err.Error()
+		}
+	}
+	return out
 }
 
 // phpInstall is the install the picker shows for a version.

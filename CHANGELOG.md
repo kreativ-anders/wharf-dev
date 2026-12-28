@@ -3,6 +3,26 @@
 Written by the release workflow, never by hand: each release adds the commit
 subjects since the one before it, newest first (dev/releasing.md).
 
+## v1.2.3 - 2026-11-24
+
+- 🐛 Keep wharfctl add's flags for a project named by its www/ folder (#27) (fd6f3ef)
+- 🐛 Leave go() and defer() to Kirby with the PHP Wharf downloads (#26) (3bbdf09)
+
+## v1.2.2 - 2026-11-23
+
+- 🐛 Say why a PHP version in use cannot be removed, before the click (#25) (bf2b695)
+- 📝 Document which PHP extensions the downloaded build lacks (#24) (6e7974c)
+- ➖ Drop the unused Cupertino Icons package (#22) (654548f)
+- Bump url_launcher from 6.3.2 to 6.3.3 in /gui (#17) (b271dd6)
+
+## v1.2.1 - 2026-11-23
+
+- 🐛 Trust the certificate authority on macOS without an error (#20) (6ea17bc)
+- ⬆️ Bump actions/setup-go from 6.5.0 to 7.1.0 (#16) (fc32001)
+- ⬆️ Bump actions/upload-artifact from 7.0.1 to 7.0.2 (#15) (f82d0dc)
+- ⬆️ Bump actions/download-artifact from 8.0.1 to 8.0.2 (#14) (4da6555)
+- ⬆️ Bump softprops/action-gh-release from 3.0.3 to 3.0.4 (#13) (aead4a5)
+
 ## v1.1.1 - 2026-10-03
 
 

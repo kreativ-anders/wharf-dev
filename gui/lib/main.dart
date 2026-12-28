@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:window_manager/window_manager.dart';
+// TODO(window): move to the native API once window_manager removes legacy.dart.
+import 'package:window_manager/legacy.dart';
 
 import 'daemon.dart';
 import 'folders.dart';

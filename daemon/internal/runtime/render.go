@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"text/template"
 
@@ -431,7 +432,7 @@ func siteFile(server string, v vhost) string {
 	var places []place
 	switch {
 	case !v.Conf.Front && server == webserver.Nginx:
-		places = []place{{listen: fmt.Sprintf("listen 127.0.0.1:%d;", v.Port)}}
+		places = []place{{listen: fmt.Sprintf("listen 127.0.0.1:%d default_server;", v.Port)}}
 	case !v.Conf.Front:
 		places = []place{{listen: fmt.Sprintf("127.0.0.1:%d", v.Port)}}
 	case server == webserver.Nginx:
@@ -464,9 +465,9 @@ func siteFile(server string, v vhost) string {
 				ssl = " ssl"
 				shared.ssl = nginxSSL(at.CertFile, at.KeyFile)
 			}
-			shared.listen = fmt.Sprintf("listen %d%s;\nallow all;", at.Port, ssl)
+			shared.listen = fmt.Sprintf("listen %s:%d%s;\nallow all;", at.Address, at.Port, ssl)
 		} else {
-			shared.listen = fmt.Sprintf("*:%d", at.Port)
+			shared.listen = fmt.Sprintf("%s:%d", at.Address, at.Port)
 			if at.SSL {
 				shared.ssl = apacheSSL(at.CertFile, at.KeyFile)
 			}
@@ -479,6 +480,12 @@ func siteFile(server string, v vhost) string {
 	sb.WriteString(generatedHeader + "\n# " + v.Name + "\n")
 	if !v.Conf.Front {
 		sb.WriteString("# Behind Wharf's front door, on loopback only.\n")
+		if server == webserver.Nginx {
+			// INFO: An exact name beats a regular expression, so the project's
+			// block keeps its name and an address (Host without a letter, as
+			// while shared); any other name is a web page's own (DNS rebinding).
+			sb.WriteString(fmt.Sprintf("\n# A name the front door never forwards is refused.\nserver {\n  listen 127.0.0.1:%d;\n  server_name ~[a-z];\n  return 444;\n}\n", v.Port))
+		}
 	}
 	for _, at := range places {
 		values[configtemplate.Listen], values[configtemplate.SSL] = at.listen, at.ssl
@@ -510,6 +517,16 @@ func markShared(block, addr string) string {
 	}
 	end := i + len(open)
 	return block[:end] + "\n  " + sharedEnv + block[end:]
+}
+
+// KnownNames is the names a project's own instance answers to, as one
+// regular expression: the front door forwards nothing else to it.
+func (c *confData) KnownNames() string {
+	names := make([]string, 0, len(c.Vhosts))
+	for _, v := range c.Vhosts {
+		names = append(names, regexp.QuoteMeta(v.Hostname))
+	}
+	return strings.Join(names, "|")
 }
 
 func nginxSSL(cert, key string) string {
@@ -631,7 +648,7 @@ server {
 {{end}}{{if .LAN.Port}}
 # Shared on the network: every device may reach this block.
 server {
-  listen {{.LAN.Port}}{{if .LAN.SSL}} ssl{{end}};
+  listen {{.LAN.Address}}:{{.LAN.Port}}{{if .LAN.SSL}} ssl{{end}};
   allow all;
   server_name {{.LAN.Address}};
 {{- if .LAN.SSL}}
@@ -658,7 +675,7 @@ PidFile "{{.RunDir}}/httpd.pid"
 ServerName localhost
 {{if .Front}}Listen {{.HTTPPort}}
 {{if .FrontSSL}}Listen {{.HTTPSPort}}
-{{end}}{{range .LANListens}}Listen {{.Port}}{{if .SSL}} https{{end}}
+{{end}}{{range .LANListens}}Listen {{.Address}}:{{.Port}}{{if .SSL}} https{{end}}
 {{end}}{{else}}{{range .Vhosts}}Listen 127.0.0.1:{{.Port}}
 {{end}}{{end}}
 {{range .Modules}}LoadModule {{.Name}} "{{.Path}}"
@@ -681,6 +698,13 @@ ProxyFCGISetEnvIf "reqenv('SCRIPT_FILENAME') =~ m|^proxy:fcgi://[^/]+/([A-Za-z]:
 # the browser used, or Kirby writes this instance's own port into every link.
 ProxyFCGISetEnvIf "-n %{HTTP:X-Forwarded-Port}" SERVER_PORT "%{HTTP:X-Forwarded-Port}"
 ProxyFCGISetEnvIf "%{HTTP:X-Forwarded-Proto} == 'https'" HTTPS "on"
+
+# A web page that points a name of its own at 127.0.0.1 (DNS rebinding)
+# reaches this port too. The front door forwards only the project's name, or
+# while it is shared the address the phone used, so any other name is refused.
+<If "%{HTTP_HOST} =~ /[a-z]/i && %{HTTP_HOST} !~ /^({{.KnownNames}})(:[0-9]+)?$/i">
+  Require all denied
+</If>
 {{end}}{{if .Front}}
 # The front door listens on every address — macOS lets an unprivileged
 # process bind a port below 1024 nowhere else — so it answers this machine
@@ -745,7 +769,7 @@ var apacheForwardTemplate = template.Must(template.New("apache-forward").Parse(g
 </VirtualHost>
 {{end}}{{if .LAN.Port}}
 # Shared on the network: every device may reach this block.
-<VirtualHost *:{{.LAN.Port}}>
+<VirtualHost {{.LAN.Address}}:{{.LAN.Port}}>
   SetEnvIf Remote_Addr "." WHARF_SHARED
   ServerName {{.LAN.Address}}
 {{- if .LAN.SSL}}

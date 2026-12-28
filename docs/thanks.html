@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.pirsch.io; connect-src 'self' https://api.pirsch.io; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Thank you — Wharf</title>
   <meta name="description" content="Thank you for supporting Wharf.">
   <link rel="canonical" href="https://getwharf.dev/thanks.html">
@@ -31,8 +33,7 @@
       <a href="https://github.com/kreativ-anders/wharf-dev">GitHub</a>
     </nav>
     <div class="theme" role="group" aria-label="Colour theme" hidden>
-      <button type="button" value="system" aria-pressed="true" title="System"><span aria-hidden="true">◐</span><span class="sr-only">System</span></button>
-      <button type="button" value="light" aria-pressed="false" title="Light"><span aria-hidden="true">☀</span><span class="sr-only">Light</span></button>
+      <button type="button" value="light" aria-pressed="true" title="Light"><span aria-hidden="true">☀</span><span class="sr-only">Light</span></button>
       <button type="button" value="dark" aria-pressed="false" title="Dark"><span aria-hidden="true">☾</span><span class="sr-only">Dark</span></button>
     </div>
   </header>

@@ -52,6 +52,35 @@ Feature: PHP runtime detection and selection
     And the picker shows it as downloading until it is done
     And it becomes selectable without any further setup
 
+  # INFO: A static build loads an extension later only from a .so built for
+  # exactly that PHP, and static-php-cli publishes none. "extension=intl" in
+  # config/php.ini fails with "Unable to load dynamic library" (issue #5). So
+  # the build Wharf downloads must already carry what projects commonly need.
+  # Wharf serves PHP projects in general, so it takes static-php-cli's widest
+  # set, "bulk". Even that lacks pdo_sqlite, pdo_pgsql, xdebug, memcached,
+  # ldap and gettext. A project that needs one adopts a PHP that has it
+  # (dev/architecture.md §4b).
+  Scenario: A downloaded build already carries intl and imagick
+    Given the machine runs macOS or Linux
+    When the user downloads PHP "8.4"
+    Then the build comes from static-php-cli's "bulk" set
+    And it carries intl, imagick, mysqli, opcache and sodium without any php.ini line
+
+  # INFO: "bulk" carries Swoole, whose go() and defer() break Kirby's go()
+  # helper (issue #23). A static build cannot drop it, so its short names are off.
+  Scenario: A downloaded build leaves go() and defer() to the project
+    Given the machine runs macOS or Linux
+    When the user downloads PHP "8.4"
+    Then "bin/php/8.4/php.ini" is written beside its binaries, turning off swoole.use_shortname
+    And its FastCGI backend and the "php" in the terminal both read it
+    And "config/php.ini" is read after it, so a value there still wins
+
+  Scenario: A build downloaded by an earlier Wharf gets its php.ini on the next start
+    Given PHP "8.5" was downloaded into "bin/php/8.5" by a Wharf that wrote no php.ini beside it
+    When the daemon starts
+    Then "bin/php/8.5/php.ini" is written as a new download writes it
+    And a folder in "bin/php" holding anything but a downloaded build is left as it is
+
   Scenario: Adding a PHP version leaves a running backend on its port
     Given PHP "8.5" is installed and its backend is running
     When PHP "8.4" is downloaded, adopted or found by a re-scan
@@ -119,3 +148,11 @@ Feature: PHP runtime detection and selection
     When the user removes or hides "8.3"
     Then nothing is deleted and nothing is hidden
     And the message names what uses "8.3" and what to change first
+
+  # INFO: A refusal only after the click reads as "nothing happened" when
+  # the notice is scrolled out of view, so the picker says it up front.
+  Scenario: The picker says why a PHP version in use cannot be removed
+    Given PHP "8.3" is the global default, or a project's PHP override
+    When the user looks at "8.3" in the picker
+    Then its "Remove" or "Hide" button is disabled
+    And the button names what uses "8.3" and what to change first

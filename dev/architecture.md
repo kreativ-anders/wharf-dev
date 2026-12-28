@@ -52,16 +52,23 @@ Every design decision favours identical behaviour across OS over the most
 - **Pretty URLs** — `<name>.localhost` everywhere, resolved to loopback by
   the OS or the browser itself; nothing is written anywhere, and the hosts
   file is never read or written.
-- **Elevation** — one interface with two functions, and the only password
-  prompts Wharf has. `RequestElevatedRun(program, args, env)` trusts
-  mkcert's local certificate authority, which writes to the system trust
-  store (`features/local-ssl.feature`: without it every browser warns), and
-  installs Apache with a Linux package manager (§4b). `AllowLowPorts()` lets
-  the front door take ports 80 and 443 (§4c); it prompts on Linux only, and
+- **Elevation** — one interface with three functions, and the only password
+  prompts Wharf has. `TrustAuthority(mkcert, caRoot)` trusts mkcert's local
+  certificate authority (`features/local-ssl.feature`: without it every
+  browser warns). On Windows and Linux mkcert does it with administrator
+  rights and writes to the system trust store. On macOS the daemon runs
+  `security add-trusted-cert` as the user, into the user's trust settings,
+  and macOS asks for the password itself: an `osascript with administrator
+  privileges` run cannot show the confirmation macOS demands for a trust
+  change, so the change was refused after the password had been typed
+  (issue #19). The trust then belongs to the macOS account, like the
+  authority itself. `RequestElevatedRun(program, args, env)` installs
+  Apache with a Linux package manager (§4b). `AllowLowPorts()` lets the
+  front door take ports 80 and 443 (§4c); it prompts on Linux only, and
   only while the limit is still 1024. Three small adapters behind them (UAC /
-  `osascript with administrator privileges` / `pkexec`) are one of the
-  platform-specific surfaces of the codebase; process trees and the
-  terminal PATH are the others (below).
+  `security` and `osascript with administrator privileges` / `pkexec`) are
+  one of the platform-specific surfaces of the codebase; process trees and
+  the terminal PATH are the others (below).
 - **IPC** — see §4a. One protocol and one client API across all three OS; the
   socket type differs on Windows only because the GUI's language cannot open a
   unix socket there.
@@ -136,6 +143,11 @@ browser ──► nginx :80/:443 (active) ──► my-kirby-site   served direc
   it is reachable from nowhere else — and hands them to PHP as `HTTPS` and
   `SERVER_PORT`. Kirby reads those, not forwarded headers, so without this
   every link it builds would carry `:8081`.
+- The instance behind answers only the names the front door forwards: the
+  project's name, or an address while it is shared. A web page that points a
+  name of its own at 127.0.0.1 (DNS rebinding) reaches the port as well, and
+  is refused there: nginx by a block for any name with a letter, Apache by an
+  `<If>` on the Host.
 - Pinning a project to the active webserver is not an override in effect: it
   is served by the front door like any other, with no second process.
 - A name no project has is refused by a default server, never answered by
@@ -242,7 +254,9 @@ Loopback is not authorisation on its own — any local process can connect — s
 the TCP transport requires a token as its first call. A client has ten
 seconds to present it, and a wrong one ends the connection, so no local
 process can hold connections open or try one token after another. The token lives in
-`data/wharf.endpoint`, written mode `0600`, which is also how *every* client on
+`data/wharf.endpoint`, readable by its owner alone (mode `0600`; on Windows
+an explicit, non-inherited ACL for the owner and SYSTEM, since a Wharf folder
+outside the profile may let every user read), which is also how *every* client on
 *every* OS finds the daemon: read the endpoint file, connect to whatever it
 names. No client hard-codes a socket path or a port, and nothing above the
 transport differs — same protocol, same methods, same events, same errors,
@@ -267,7 +281,7 @@ user asks — "Download" in the PHP picker, or turning SSL on without mkcert:
 
 | Binary | Source | Trust |
 |---|---|---|
-| PHP, macOS/Linux | static-php-cli builds (`dl.static-php.dev`): single static `php-fpm` and `php`, every extension Kirby needs | HTTPS; no checksums are published |
+| PHP, macOS/Linux | static-php-cli's "bulk" builds (`dl.static-php.dev`): single static `php-fpm` and `php` with static-php-cli's widest extension set, see below. Not "common": it lacks intl and imagick, and a static build cannot add one later, see below | HTTPS; no checksums are published |
 | PHP, Windows | the official builds (`windows.php.net`), NTS x64 | SHA-256 from `releases.json` |
 | mkcert | a pinned GitHub release | SHA-256 pinned in `internal/certs` |
 | nginx, Linux/Windows | static builds from jirutka/nginx-binaries, newest version | SHA-1 from the index — the only checksum published |
@@ -275,6 +289,53 @@ user asks — "Download" in the PHP picker, or turning SSL on without mkcert:
 | Apache, Windows | Apache Lounge, newest 2.4 Win64 build | SHA-256 published beside each zip |
 | Apache, macOS | nothing to install — macOS ships `/usr/sbin/httpd` | — |
 | Apache, Linux | the distribution's package (apt, dnf, zypper or pacman), behind one password prompt | the distribution's own |
+
+**Why "bulk", and what it leaves out.** Wharf is a development tool for PHP
+projects in general. It does not implement one framework's requirements.
+The PHP it downloads should therefore run a typical project without setup.
+A static build cannot add an extension later (issue #5). On Linux, the musl
+builds are fully static and cannot load any `.so`. On macOS a `.so` loads
+only if it was built for exactly that PHP, and static-php-cli publishes no
+such files. So Wharf takes the widest set static-php-cli publishes rather
+than the smallest that works. "bulk" is that set. static-php-cli lists what it
+carries in `README.txt` beside the builds: image handling (gd, imagick),
+internationalisation (intl, iconv, mbstring), cryptography (openssl,
+sodium), XML (dom, SimpleXML, xsl), caches (apcu, redis, opcache), MySQL,
+PostgreSQL and SQLite clients, and the rest of PHP's usual extensions.
+
+These are missing and come up in everyday PHP work:
+
+- `pdo_sqlite` and `pdo_pgsql`. PDO comes only with `pdo_mysql`, so code
+  that opens SQLite or PostgreSQL through PDO fails. `sqlite3` and `pgsql`
+  are there, but they are different APIs. "common" had both, so this is
+  what switching to "bulk" cost.
+- `xdebug`, for step debugging and coverage.
+- `memcached`.
+- `ldap` and `gettext`.
+- ImageMagick's command-line tools (`convert`, `magick`). ImageMagick is
+  linked into imagick and is not available as a program.
+
+Wharf does not build or host its own PHP to close these gaps: that would
+mean a build pipeline and a download source to maintain for every version,
+OS and CPU. A project that needs one of them adopts a PHP that has it, such
+as Homebrew's or the distribution's. Wharf uses an adopted PHP the same way
+as a downloaded one.
+
+"bulk" also carries more than a project wants. Swoole is one: with its
+default `swoole.use_shortname = On` it defines `go()` and `defer()` as
+global functions, and Kirby's `go()` helper then fails with "Cannot redeclare
+function go()" (issue #23). A static build cannot drop an extension, so
+Wharf writes a `php.ini` beside every build it downloads, `bin/php/X.Y/php.ini`,
+with what has to be different from PHP's defaults. Today that is the
+Swoole setting alone. The `php` CLI reads it from beside its binary on its
+own, including through the link in `bin/path`. php-fpm does not look there,
+so the daemon passes it with `-c`. `config/php.ini` is still read after it,
+so the user's value wins. A build an earlier Wharf downloaded without one
+gets the file when the daemon starts, but only if its folder holds just `php`
+and `php-fpm`. A folder holding anything else was put there by someone
+else, and a `php.ini` beside a build that reads its own from elsewhere would
+hide that one. The Windows build has no Swoole. It already has a `php.ini`
+of Wharf's beside it, for its extensions.
 
 Each download is staged beside its destination and renamed into place only
 when complete, so a failure leaves no half-installed folder. The newest patch

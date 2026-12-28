@@ -84,13 +84,18 @@ twice becomes a test in `docsync`**, not just a corrected sentence.
 ```
 wharf/
 ├── CLAUDE.md                  ← this file: the working agreement and the map — the only instruction file
-├── README.md                  project overview and status
+├── README.md                  what Wharf is, download, install, first steps — the rest is on getwharf.dev
 ├── LICENSE                    MIT
 ├── CONTRIBUTING.md            set-up, workflow, commit subjects — points here for the rules
+├── SECURITY.md                where to report a vulnerability, same contact as docs/.well-known/security.txt
 ├── CHANGELOG.md               written by the release workflow, never by hand
 ├── Makefile                   build, test, cross-compile, spec matrix, version and release
-├── .github/workflows/
-│   └── release.yml            THE ONLY WORKFLOW: gate → bump → build per OS → release
+├── .github/
+│   ├── dependabot.yml         weekly update pull requests: Go, pub, actions — not a workflow
+│   └── workflows/
+│       ├── release.yml        THE ONLY BUILD WORKFLOW: gate → bump → build per OS → release
+│       └── rechtzeitig.yml    weekly scan of website and repository, reports to rechtzeitig.dev; builds nothing
+│                              (.github/rechtzeitig.yml holds the rules it turns off, each with a reason)
 ├── tool/
 │   └── version.sh             the one place a version is computed, bumped, tagged, changelogged
 ├── packaging/                 one file per platform, the same script locally and in CI
@@ -111,7 +116,7 @@ wharf/
 │   ├── imprint.html           the legal notice (§ 5 DDG)
 │   ├── thanks.html            where Stripe's pay-what-you-want link returns; noindex
 │   ├── style.css              the app's Kirby-plain palette (gui/lib/theme.dart)
-│   ├── theme.js               the header's system / light / dark switch, remembered in localStorage
+│   ├── theme.js               the header's light / dark switch; the system's until one is picked, remembered in localStorage
 │   ├── icon.svg               favicon: the app mark on its tile
 │   ├── apple-touch-icon.png   the app icon at 180 px
 │   ├── og.png                 1200×630 link preview, drawn from the same mark
@@ -282,8 +287,9 @@ that records it changes in the same commit.
 - The macOS sandbox stays off (§4 below).
 - The update check looks only when asked and never runs what it
   downloaded (`features/settings.feature`, `dev/architecture.md` §4b).
-- One version source, `gui/pubspec.yaml`; one GitHub workflow, and no push or
-  PR CI (`dev/releasing.md`).
+- One version source, `gui/pubspec.yaml`; one build workflow, and no push or
+  PR CI (`dev/releasing.md`). The only other workflow, `rechtzeitig.yml`, scans
+  the website and the repository weekly and changes nothing.
 
 **When the code and a document disagree, ask or reconcile both — don't
 guess.** A document that no longer matches was usually forgotten in the last
