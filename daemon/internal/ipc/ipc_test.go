@@ -16,9 +16,18 @@ import (
 	"time"
 )
 
+// shortTempBase keeps socket paths under the kernel's limit, which macOS's own
+// temp folder comes close to. Windows has no /tmp; its default is short enough.
+func shortTempBase() string {
+	if runtime.GOOS == "windows" {
+		return ""
+	}
+	return "/tmp"
+}
+
 func newServer(t *testing.T, transport Transport) (*Server, Endpoint) {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "wh")
+	dir, err := os.MkdirTemp(shortTempBase(), "wh")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,8 +152,7 @@ func TestEndpointFileRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	// INFO: The file carries the token, so no other user may read it. Windows has
-	// no mode bits to check: there the file inherits the ACL of the root
-	// folder, which under the user's profile admits only that user.
+	// no mode bits; owner_windows_test.go checks its access list instead.
 	if perm := info.Mode().Perm(); runtime.GOOS != "windows" && perm != 0o600 {
 		t.Fatalf("endpoint file mode = %v, want 0600", perm)
 	}
@@ -329,7 +337,7 @@ func TestTCPDropsAClientWithAWrongToken(t *testing.T) {
 // restored backup — must not keep that mode once the token is in it.
 func TestEndpointFileStaysPrivateOverAStaleOne(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("no mode bits: the file inherits the root folder's ACL")
+		t.Skip("no mode bits: owner_windows_test.go checks the access list")
 	}
 	path := filepath.Join(t.TempDir(), EndpointFileName)
 	if err := os.WriteFile(path, []byte("{}\n"), 0o644); err != nil {
@@ -352,7 +360,7 @@ func TestEndpointFileStaysPrivateOverAStaleOne(t *testing.T) {
 func TestABackgroundMethodDoesNotHoldUpTheNextRequest(t *testing.T) {
 	for _, transport := range []Transport{TransportUnix, TransportTCP} {
 		t.Run(string(transport), func(t *testing.T) {
-			dir, err := os.MkdirTemp("/tmp", "wh")
+			dir, err := os.MkdirTemp(shortTempBase(), "wh")
 			if err != nil {
 				t.Fatal(err)
 			}
