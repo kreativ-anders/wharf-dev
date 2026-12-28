@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 // TODO(tray): move to the native API once tray_manager removes legacy.dart.
-// ignore_for_file: deprecated_member_use
 import 'package:tray_manager/legacy.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 

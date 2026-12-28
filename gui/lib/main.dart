@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 // TODO(window): move to the native API once window_manager removes legacy.dart.
-// ignore_for_file: deprecated_member_use
 import 'package:window_manager/legacy.dart';
 
 import 'daemon.dart';
