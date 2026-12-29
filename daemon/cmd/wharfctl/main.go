@@ -55,7 +55,7 @@ const usage = `usage: wharfctl [--root DIR] <command> [args]
   webserver install <name>   install nginx or Apache
   webserver scan             re-scan the machine for webservers
   appearance <mode>          system, light or dark
-  browser [<app>]            the app projects open in; none for the system default
+  browser [<path>]           the browser projects open in; no path for the default
   php                        list PHP versions found on this machine
   php use <version>          set the global default PHP version
   php add <version>          register a version without selecting it

@@ -64,8 +64,8 @@ class EditorUnavailable implements Exception {
   String toString() => 'No text editor would open $path — open it by hand.';
 }
 
-/// Opens a project's address in [browser]: the app chosen under "Open
-/// projects in" while it is there, otherwise — and if it will not start — the
+/// Opens a project's address in [browser]: the one chosen under
+/// "Browser" in General while it is there, otherwise — and if it will not start — the
 /// system's default browser (features/settings.feature). A variable so widget
 /// tests can see what would have opened without a browser appearing.
 Future<void> Function(String url, Browser browser) openInBrowser = _openInBrowser;
@@ -101,10 +101,10 @@ Future<void> _startApp(String app, String url) async {
   await Process.start(app, [url], mode: ProcessStartMode.detached);
 }
 
-/// Asks for the app projects open in. It starts in /Applications where there
+/// Asks for the browser projects open in. It starts in /Applications where there
 /// is one (macOS); elsewhere the picker's own default. A variable so widget
 /// tests can answer it without a dialog appearing.
-Future<String?> Function() pickApp = () async {
+Future<String?> Function() pickBrowser = () async {
   final apps = Directory('/Applications');
   final picked = await openFile(initialDirectory: apps.existsSync() ? apps.path : null, confirmButtonText: 'Choose');
   return picked?.path;

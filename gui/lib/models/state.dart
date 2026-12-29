@@ -98,7 +98,7 @@ class WharfState {
   );
 }
 
-/// The app chosen under "Open projects in". An empty [path] is the system's
+/// The browser chosen in General. An empty [path] is the system's
 /// default browser; [found] is false once the chosen app is gone, and projects
 /// then open in the default (features/settings.feature, "A chosen browser that
 /// is gone falls back to the default").

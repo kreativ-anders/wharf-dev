@@ -323,7 +323,7 @@ func TestChoosingTheBrowserProjectsOpenIn(t *testing.T) {
 		t.Fatalf("an executable file is an app too: %v", err)
 	}
 
-	// INFO: And choosing "System default" again removes the key
+	// INFO: And "Use default browser" removes the key again
 	if err := h.d.SetBrowser(""); err != nil {
 		t.Fatal(err)
 	}

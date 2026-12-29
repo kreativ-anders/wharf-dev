@@ -381,7 +381,7 @@ func (d *Daemon) SetBrowser(path string) error {
 	if path != "" {
 		path = filepath.Clean(path)
 		if !browserFound(path) {
-			return invalid("%s is not an app that can be started. Choose the browser's app (Firefox.app, firefox.exe, /usr/bin/firefox) instead", path)
+			return invalid("%s is not a browser Wharf can start. Choose the browser itself, such as Firefox.app, firefox.exe or /usr/bin/firefox", path)
 		}
 	}
 	_, err := d.store.Update(func(c *config.Config) error {

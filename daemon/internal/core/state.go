@@ -52,7 +52,7 @@ type State struct {
 	Update Update `json:"update"`
 }
 
-// Browser is the app the user chose for "Open projects in". Path is empty for
+// Browser is the browser the user chose in General. Path is empty for
 // the system's default browser. Found is false once the app is gone, and the
 // GUI then opens the system's default instead (settings.feature, "A chosen
 // browser that is gone falls back to the default").

@@ -113,7 +113,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _SectionHeader('Appearance'),
         _AppearanceSection(daemon: daemon, mode: state.appearance),
         const SizedBox(height: 28),
-        _SectionHeader('Open projects in'),
+        _SectionHeader('Browser'),
         _BrowserSection(daemon: daemon, browser: state.browser),
         const SizedBox(height: 28),
         _SectionHeader('Config file'),
@@ -320,7 +320,7 @@ class _BrowserSection extends StatelessWidget {
   final Browser browser;
 
   Future<void> _choose() async {
-    final app = await pickApp();
+    final app = await pickBrowser();
     if (app != null) await daemon.setBrowser(app);
   }
 
@@ -332,13 +332,17 @@ class _BrowserSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(browser.isSystemDefault ? 'System default' : browser.name),
+          Text(
+            browser.isSystemDefault || !browser.found
+                ? 'Projects open in your default browser.'
+                : 'Projects open in ${browser.name}.',
+          ),
           if (!browser.isSystemDefault) SelectableText(browser.path, style: small),
           // INFO: Said in words, not only by a colour (dev/design-principles.md §4).
           if (!browser.isSystemDefault && !browser.found) ...[
             const SizedBox(height: 4),
             Text(
-              '${browser.name} was not found there. Projects open in the system default until it is back or another app is chosen.',
+              '${browser.name} was not found there. Choose it again or pick another browser.',
               style: TextStyle(color: WharfColors.of(context).failed, fontSize: 12.5),
             ),
           ],
@@ -350,10 +354,10 @@ class _BrowserSection extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: _choose,
                 icon: const Icon(Icons.open_in_browser, size: 18),
-                label: const Text('Choose app…'),
+                label: const Text('Choose browser…'),
               ),
               if (!browser.isSystemDefault)
-                TextButton(onPressed: () => daemon.setBrowser(''), child: const Text('System default')),
+                TextButton(onPressed: () => daemon.setBrowser(''), child: const Text('Use default browser')),
             ],
           ),
         ],
