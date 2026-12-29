@@ -113,8 +113,12 @@ wharf/
 │
 ├── docs/                      the public landing page (GitHub Pages) — HTML + CSS; Pirsch's cookie-free counter and the theme switch are its only scripts
 │   ├── index.html             content from features/; FAQ mirrored in its JSON-LD
+│   ├── compare.html           Wharf beside XAMPP, MAMP, Herd, Valet, Laragon and DDEV: dated, every claim sourced
+│   ├── databases.html         guide: MySQL and MariaDB beside Wharf, the errors, the missing PDO drivers
+│   ├── localhost.html         guide: .localhost domains, against .test and .local
+│   ├── php-versions.html      guide: several PHP versions, one per project
 │   ├── privacy.html           what Wharf changes on a computer, where it downloads from; this site's data (Pirsch, Stripe)
-│   ├── imprint.html           the legal notice (§ 5 DDG)
+│   ├── imprint.html           the legal notice (§ 5 DDG); noindex
 │   ├── thanks.html            where Stripe's pay-what-you-want link returns; noindex
 │   ├── style.css              the app's Kirby-plain palette (gui/lib/theme.dart)
 │   ├── theme.js               the header's light / dark switch; the system's until one is picked, remembered in localStorage

@@ -128,8 +128,10 @@ nav a:hover { color: var(--fg); }
 
 @media (max-width: 44rem) {
   header.site { padding-block: 0.9rem 0.5rem; gap: 0.4rem 1rem; }
-  header.site nav { order: 1; width: 100%; margin-left: 0; gap: 0 1.1rem; }
-  header.site nav a { padding-block: 0.5rem; }
+  header.site nav { order: 1; width: 100%; margin-left: 0; gap: 0 0.8rem; }
+  header.site nav a { padding-block: 0.5rem; font-size: 0.9rem; }
+  /* INFO: a sixth link wraps to a second line; the page links GitHub further down. */
+  header.site nav a:nth-child(6) { display: none; }
 }
 
 /* The theme switch: light, dark — the pressed one is filled, not
@@ -273,7 +275,7 @@ main > .hero { padding-block: 3.5rem 5.5rem; }
 
 /* A heading beside a ruled list, like a file listing */
 
-.split { display: grid; gap: 2rem 4rem; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 4rem; }
 .split h2 { margin: 0; }
 .split h2 + p { margin-top: 0.9rem; }
 @media (min-width: 60rem) {
@@ -346,6 +348,37 @@ tbody tr { border-top: 1px solid var(--line); }
 tbody th { font-weight: 600; white-space: nowrap; }
 tbody td:last-child { color: var(--dim); white-space: nowrap; }
 
+/* The comparison (compare.html): the first column stays while the rest scrolls */
+
+.compare table { min-width: 88rem; table-layout: fixed; }
+.compare th,
+.compare td { padding: 0.75rem 0.9rem; }
+.compare thead td,
+.compare tr > :first-child { position: sticky; left: 0; background: var(--bg); }
+.compare thead > tr > :first-child,
+.compare tbody th[scope="row"] { width: 10.5rem; white-space: normal; border-right: 1px solid var(--line); }
+.compare thead th { color: var(--fg); font-size: 0.95rem; }
+.compare tbody td:last-child { color: inherit; white-space: normal; }
+.compare tr > :nth-child(2) { font-weight: 600; background: var(--surface); }
+.compare .group th { position: static; padding-top: 1.6rem; color: var(--dim); font-size: 0.88rem; }
+.compare .group span { position: sticky; left: 0.9rem; }
+.compare .unknown,
+.compare tbody td.unknown:last-child { color: var(--dim); }
+.compare code { padding: 0; background: none; overflow-wrap: anywhere; }
+
+.pair-lists h3 { margin-bottom: 0.75rem; font-size: 1.15rem; }
+.pair-lists ul { margin: 0; padding-left: 1.2rem; }
+.pair-lists li + li { margin-top: 0.35rem; }
+.intro.after { margin: 2.25rem 0 0; }
+
+.sources { font-size: 0.9rem; }
+
+/* Text, code and tables stacked beside a heading (the guides) */
+
+.split > div > * + :is(.code, .table, .list),
+.split > div > :is(.code, .table) + p { margin-top: 1.25rem; }
+.split .table td { overflow-wrap: anywhere; white-space: normal; }
+
 /* Legend (privacy.html) */
 
 .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: -1rem 0 1.5rem; color: var(--dim); font-size: 0.9rem; }
@@ -376,7 +409,7 @@ tbody td:last-child { color: var(--dim); white-space: nowrap; }
 /* Footer links to the imprint and privacy pages */
 
 footer.site { flex-wrap: wrap; }
-.legal-links { display: flex; gap: 1.25rem; margin-left: auto; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-left: auto; }
 .legal-links a { color: var(--dim); }
 .legal-links a:hover,
 .legal-links a[aria-current] { color: var(--fg); }
