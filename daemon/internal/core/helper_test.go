@@ -158,6 +158,16 @@ type fakeInstaller struct {
 	// latest and latestErr answer a lookup of the newest releases.
 	latest    map[string]string
 	latestErr error
+	// timeline and timelineErr answer a lookup of the support dates, and
+	// lookups counts them.
+	timeline    php.Timeline
+	timelineErr error
+	lookups     int
+}
+
+func (f *fakeInstaller) Timeline(context.Context) (php.Timeline, error) {
+	f.lookups++
+	return f.timeline, f.timelineErr
 }
 
 func (f *fakeInstaller) Latest(context.Context) (map[string]string, error) {

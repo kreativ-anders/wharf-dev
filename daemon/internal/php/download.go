@@ -42,6 +42,8 @@ type Downloader struct {
 	StaticBase string
 	// WindowsBase lists the official Windows builds.
 	WindowsBase string
+	// BranchesURL is php.net's list of versions and how long each is supported.
+	BranchesURL string
 	// GOOS and GOARCH pick the build; they default to the running platform
 	// and exist so both code paths are testable on any machine.
 	GOOS, GOARCH string
@@ -56,6 +58,7 @@ func NewDownloader() *Downloader {
 		// imagick").
 		StaticBase:  "https://dl.static-php.dev/static-php-cli/bulk",
 		WindowsBase: "https://windows.php.net/downloads/releases",
+		BranchesURL: "https://www.php.net/releases/branches.php",
 	}
 }
 
@@ -97,6 +100,33 @@ func (d *Downloader) Install(ctx context.Context, version, destDir string) (stri
 // (php-runtime.feature, "A download offer names the release it downloads").
 type Lister interface {
 	Latest(ctx context.Context) (map[string]string, error)
+	// Timeline reports how long PHP supports each version (php-runtime.feature,
+	// "A new PHP version is offered without updating Wharf").
+	Timeline(ctx context.Context) (Timeline, error)
+}
+
+// Timeline reads php.net's list. It keeps only the entries Wharf can use, and
+// a list without any is an error, so a changed format cannot empty the offers.
+func (d *Downloader) Timeline(ctx context.Context) (Timeline, error) {
+	var branches []struct {
+		Branch        string    `json:"branch"`
+		Released      time.Time `json:"initial_release"`
+		ActiveUntil   time.Time `json:"active_support_end"`
+		SecurityUntil time.Time `json:"security_support_end"`
+	}
+	if err := download.JSON(ctx, d.Client, d.BranchesURL, &branches); err != nil {
+		return nil, fmt.Errorf("%w (%v)", ErrDownload, err)
+	}
+	var out Timeline
+	for _, b := range branches {
+		if r := (Release{b.Branch, b.Released, b.ActiveUntil, b.SecurityUntil}); r.valid() {
+			out = append(out, r)
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("%w (%s lists no version Wharf can use)", ErrDownload, d.BranchesURL)
+	}
+	return Timeline{}.With(out), nil
 }
 
 // Latest reads the same index Install does; it fetches no build.
@@ -126,6 +156,9 @@ func (d *Downloader) Latest(ctx context.Context) (map[string]string, error) {
 	}
 	if errors.Is(err, download.ErrUnreachable) {
 		return nil, fmt.Errorf("%w (%v)", ErrDownload, err)
+	}
+	if err == nil && len(out) == 0 {
+		return nil, fmt.Errorf("%w (the download source lists no build for %s/%s)", ErrDownload, goos, goarch)
 	}
 	return out, err
 }
@@ -348,21 +381,6 @@ func iniExtensions(path string) map[string]bool {
 		name = name[strings.LastIndexAny(name, `/\`)+1:]
 		name = strings.TrimSuffix(strings.TrimSuffix(strings.ToLower(name), ".dll"), ".so")
 		out[strings.TrimPrefix(name, "php_")] = true
-	}
-	return out
-}
-
-// Downloadable lists the versions worth offering for download at a point in
-// time: every release still receiving at least security fixes, newest first.
-// End-of-life releases are left out on purpose (php-runtime.feature, "Only
-// supported versions are offered for download").
-func Downloadable(now time.Time) []string {
-	var out []string
-	for i := len(Releases) - 1; i >= 0; i-- {
-		switch StatusAt(Releases[i].Version, now) {
-		case StatusActive, StatusSecurity:
-			out = append(out, Releases[i].Version)
-		}
 	}
 	return out
 }

@@ -127,6 +127,51 @@ func TestLatestNamesTheNewestReleaseOfEachVersion(t *testing.T) {
 	}
 }
 
+func TestAnIndexWithoutBuildsIsAnError(t *testing.T) {
+	ts := httptest.NewServer(&files{body: map[string][]byte{
+		"/?format=json":  []byte(`[{"name":"php-8.5.1-fpm-linux-x86_64.tar.gz"}]`),
+		"/releases.json": []byte(`{}`),
+	}})
+	defer ts.Close()
+	for _, goos := range []string{"darwin", "windows"} {
+		d := &Downloader{StaticBase: ts.URL, WindowsBase: ts.URL, GOOS: goos, GOARCH: "arm64"}
+		if got, err := d.Latest(context.Background()); !errors.Is(err, ErrDownload) {
+			t.Errorf("%s: latest = %v, err = %v, want ErrDownload", goos, got, err)
+		}
+	}
+}
+
+// The body is php.net's own answer of 2026-12-29, shortened.
+func TestTheTimelineIsReadFromPHPNet(t *testing.T) {
+	ts := httptest.NewServer(&files{body: map[string][]byte{
+		"/branches": []byte(`[
+{"branch":"8.6","latest":"8.6.1","state":"stable","initial_release":"2026-11-19T00:00:00+00:00","active_support_end":"2028-12-31T00:00:00+00:00","security_support_end":"2030-12-31T00:00:00+00:00"},
+{"branch":"8.5","latest":"8.5.14","state":"stable","initial_release":"2025-11-20T00:00:00+00:00","active_support_end":"2027-12-31T00:00:00+00:00","security_support_end":"2029-12-31T00:00:00+00:00"},
+{"branch":"7.4","latest":"7.4.33","state":"eol","initial_release":"2019-11-28T00:00:00+00:00","active_support_end":"2021-11-28T00:00:00+00:00","security_support_end":"2022-11-28T00:00:00+00:00"},
+{"branch":"3.0","latest":"3.0.x (latest)","state":null,"initial_release":null,"active_support_end":null,"security_support_end":"2000-10-20T00:00:00+00:00"}]`),
+		"/empty":   []byte(`[]`),
+		"/renamed": []byte(`[{"version":"8.6"}]`),
+		"/html":    []byte(`<!doctype html>`),
+	}})
+	defer ts.Close()
+
+	got, err := (&Downloader{BranchesURL: ts.URL + "/branches"}).Timeline(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Version != "8.5" || got[1].Version != "8.6" {
+		t.Fatalf("timeline = %+v, want 8.5 and 8.6", got)
+	}
+	if s := got.StatusAt("8.6", at("2029-06-01")); s != StatusSecurity {
+		t.Fatalf("8.6 is %s in 2029-06, want security", s)
+	}
+	for _, path := range []string{"/empty", "/renamed", "/html", "/missing"} {
+		if got, err := (&Downloader{BranchesURL: ts.URL + path}).Timeline(context.Background()); !errors.Is(err, ErrDownload) {
+			t.Errorf("%s: timeline = %v, err = %v, want ErrDownload", path, got, err)
+		}
+	}
+}
+
 func TestAnOfflineDownloadIsReportedAsSuch(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "nope", http.StatusServiceUnavailable)
@@ -209,7 +254,7 @@ func TestTheWindowsBuildIsVerifiedAndGetsAPHPIni(t *testing.T) {
 }
 
 func TestDownloadableLeavesOutEndOfLifeReleases(t *testing.T) {
-	got := Downloadable(at("2026-03-01"))
+	got := BuiltIn.Downloadable(at("2026-03-01"), nil)
 	want := []string{"8.5", "8.4", "8.3", "8.2"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("Downloadable = %v, want %v", got, want)

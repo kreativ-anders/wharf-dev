@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -21,7 +22,7 @@ func (d *Daemon) RefreshPHP(ctx context.Context) []php.Install {
 	installs := d.php.Detect(ctx)
 	d.phpInstalls.Store(&installs)
 	d.publish()
-	return installs
+	return d.PHPInstalls()
 }
 
 // ensureStaticINIs gives builds an earlier Wharf downloaded their php.ini.
@@ -48,12 +49,18 @@ func (d *Daemon) ensureStaticINIs() {
 	}
 }
 
-// PHPInstalls returns the cached detection result.
+// PHPInstalls returns the cached detection result, each with the support
+// status it has now: a lookup may have changed it since.
 func (d *Daemon) PHPInstalls() []php.Install {
-	if p := d.phpInstalls.Load(); p != nil {
-		return *p
+	p := d.phpInstalls.Load()
+	if p == nil {
+		return nil
 	}
-	return nil
+	installs, timeline, now := slices.Clone(*p), d.phpTimeline(), d.now()
+	for i := range installs {
+		installs[i].Status = timeline.StatusAt(installs[i].Version, now)
+	}
+	return installs
 }
 
 // AddPHPVersion makes a PHP version selectable (settings.feature, "Adding a
@@ -342,7 +349,7 @@ func (d *Daemon) locatePHP(ctx context.Context, cfg *config.Config, version stri
 // rest of the daemon — starting projects, the tray — must not wait for it.
 func (d *Daemon) InstallPHP(ctx context.Context, version string) error {
 	version = php.Minor(version)
-	if _, known := php.Known(version); !known {
+	if _, known := d.phpTimeline().Known(version); !known {
 		return invalid("PHP %q is not a version Wharf knows how to download", version)
 	}
 	dest := d.root.PHPBin(version)
@@ -377,39 +384,119 @@ func (d *Daemon) InstallPHP(ctx context.Context, version string) error {
 	return d.AddPHPVersion(ctx, version)
 }
 
+// phpReleases is the answer to a lookup. Builds and Timeline outlive the run
+// in data/php-releases.json; latest does not, so an offer never names a
+// release that may have been replaced since.
 type phpReleases struct {
+	// Builds are the versions the download source has for this platform, and
+	// Timeline how long PHP supports each version.
+	Builds   []string     `json:"builds"`
+	Timeline php.Timeline `json:"releases"`
+
 	at     time.Time
 	latest map[string]string
 }
 
-// CheckPHPReleases looks up the newest release of each PHP version the
-// download source publishes, so the offers to download can name it
-// (php-runtime.feature, "A download offer names the release it downloads").
-// It fetches an index, never a build, and not more than every ten minutes.
-// Without a connection it fails and the offers keep the minor version alone.
+// CheckPHPReleases looks up which PHP versions there are: at the download
+// source which it has for this platform and their newest releases, at php.net
+// how long each is supported (php-runtime.feature, "A new PHP version is
+// offered without updating Wharf", "A download offer names the release it
+// downloads"). It fetches two lists, never a build, and not more than every
+// ten minutes. Without a connection it fails and the last known versions stay.
 func (d *Daemon) CheckPHPReleases(ctx context.Context) error {
 	lister, ok := d.phpInstaller.(php.Lister)
 	if !ok {
 		return nil
 	}
-	if last := d.phpLatest.Load(); last != nil && time.Since(last.at) < 10*time.Minute {
+	if last := d.phpReleases.Load(); last != nil && time.Since(last.at) < 10*time.Minute {
 		return nil
 	}
 	// WARNING: Bounded tightly: the offers name no release while a lookup
 	// hangs on a bad connection, and one started later waits for it.
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
+
+	var timeline php.Timeline
+	var timelineErr error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		timeline, timelineErr = lister.Timeline(ctx)
+	}()
 	latest, err := lister.Latest(ctx)
+	<-done
 	if err != nil {
 		return err
 	}
-	d.phpLatest.Store(&phpReleases{at: time.Now(), latest: latest})
+
+	next := &phpReleases{Builds: []string{}, Timeline: timeline, at: time.Now(), latest: latest}
+	for v := range latest {
+		next.Builds = append(next.Builds, v)
+	}
+	php.Sort(next.Builds)
+	if timelineErr != nil {
+		// INFO: The builds alone still name the releases. Without "at" the next
+		// visit to the PHP page asks php.net again.
+		d.log.Warn("could not look up PHP's support dates", "err", timelineErr)
+		next.at = time.Time{}
+		if last := d.phpReleases.Load(); last != nil {
+			next.Timeline = last.Timeline
+		}
+	}
+	d.phpReleases.Store(next)
+	d.savePHPReleases(next)
 	d.publish()
 	return nil
 }
 
+// loadPHPReleases reads what an earlier run looked up.
+func (d *Daemon) loadPHPReleases() {
+	b, err := os.ReadFile(d.root.PHPReleases())
+	if err != nil {
+		return
+	}
+	var last phpReleases
+	if err := json.Unmarshal(b, &last); err != nil || len(last.Builds) == 0 {
+		d.log.Warn("ignoring the remembered PHP versions", "file", d.root.PHPReleases(), "err", err)
+		return
+	}
+	d.phpReleases.Store(&last)
+}
+
+// savePHPReleases remembers a lookup. Failing to costs an offline start its
+// newer versions, nothing else, so it is only logged.
+func (d *Daemon) savePHPReleases(r *phpReleases) {
+	b, err := json.MarshalIndent(r, "", "  ")
+	if err == nil {
+		tmp := d.root.PHPReleases() + ".tmp"
+		if err = os.WriteFile(tmp, b, 0o644); err == nil {
+			err = os.Rename(tmp, d.root.PHPReleases())
+		}
+	}
+	if err != nil {
+		d.log.Warn("could not remember the PHP versions", "err", err)
+	}
+}
+
+// phpTimeline is the built-in timeline brought up to date by the last lookup.
+func (d *Daemon) phpTimeline() php.Timeline {
+	if p := d.phpReleases.Load(); p != nil {
+		return php.BuiltIn.With(p.Timeline)
+	}
+	return php.BuiltIn
+}
+
+// phpBuilds are the versions that can be downloaded here; nil before the
+// first lookup.
+func (d *Daemon) phpBuilds() []string {
+	if p := d.phpReleases.Load(); p != nil {
+		return p.Builds
+	}
+	return nil
+}
+
 func (d *Daemon) latestPHP() map[string]string {
-	if p := d.phpLatest.Load(); p != nil {
+	if p := d.phpReleases.Load(); p != nil {
 		return p.latest
 	}
 	return nil
