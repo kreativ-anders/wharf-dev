@@ -178,7 +178,7 @@ func TestStartingAgainPutsBinPathOnPathOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts.Store = store
+	opts.Store, opts.NoTerminal = store, false
 	again, err := New(opts)
 	if err != nil {
 		t.Fatal(err)
