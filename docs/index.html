@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.pirsch.io; connect-src 'self' https://api.pirsch.io; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Wharf — local PHP development environment, no Docker</title>
-  <meta name="description" content="A local PHP development environment for Windows, macOS and Linux: native nginx, Apache and PHP, no Docker. Every folder is a project at name.localhost.">
+  <title>Local PHP development environment without Docker | Wharf</title>
+  <meta name="description" content="A free, open-source alternative to XAMPP and MAMP for macOS, Windows and Linux: native PHP, nginx and Apache, with HTTPS and a PHP version per project.">
   <link rel="canonical" href="https://getwharf.dev/">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -75,6 +75,7 @@
           "One php.ini for every PHP version",
           "Per-project logs",
           "Add any folder: rules for Kirby, Laravel, WordPress and more are detected",
+          "Share a running project on the local network, with a QR code for a phone",
           "Tray menu for start, stop and restart",
           "One flat, hand-editable JSON config file"
         ]
@@ -89,18 +90,18 @@
           },
           {
             "@type": "Question",
+            "name": "Is Wharf an alternative to XAMPP, MAMP or Laragon?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes, for PHP and the webserver. Wharf runs on macOS, Windows and Linux, gives each project its own address and PHP version, and is open source. The difference to know about: XAMPP, MAMP and Laragon bring a database along, and version 1 of Wharf uses the one you already run." }
+          },
+          {
+            "@type": "Question",
+            "name": "What about a database?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Version 1 covers PHP and the webserver. WordPress, Laravel, Craft CMS or Drupal reach the MySQL or MariaDB you already run, at 127.0.0.1 as usual, for example one installed with Homebrew, your package manager or the official installer. For PostgreSQL or SQLite through PDO on macOS and Linux, use a PHP that has those drivers, such as Homebrew’s: the PHP Wharf downloads there leaves them out. A database managed by Wharf is on the roadmap." }
+          },
+          {
+            "@type": "Question",
             "name": "Will Wharf ask for my password?",
             "acceptedAnswer": { "@type": "Answer", "text": "Adding a project never does. On every system, the first time you turn on HTTPS, your computer has to be told once to trust Wharf's certificates. You can say no: HTTPS stays on, browsers show a warning until you trust it, and Settings offers to ask again. On Linux, Wharf also asks once before the first project starts, to use ports 80 and 443, and when it installs Apache." }
-          },
-          {
-            "@type": "Question",
-            "name": "Why .localhost and not .test?",
-            "acceptedAnswer": { "@type": "Answer", "text": "The name .localhost is reserved for your own computer (RFC 6761). macOS, Linux and every current browser answer it by themselves, so nothing is written to the hosts file. A made-up ending such as .test needs the hosts file instead, which macOS 26 does not reliably read." }
-          },
-          {
-            "@type": "Question",
-            "name": "Which PHP versions can I use?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Any version already on your computer is used where it is. Every version that still gets security fixes can be downloaded from Settings. The default is the newest version in active support, and each project can pick its own." }
           },
           {
             "@type": "Question",
@@ -109,28 +110,38 @@
           },
           {
             "@type": "Question",
-            "name": "What is the www folder for?",
-            "acceptedAnswer": { "@type": "Answer", "text": "It is optional. A folder put in ~/Wharf/www shows up in the app, ready to add with one click, under its own name. Projects anywhere else are added with Add project…." }
-          },
-          {
-            "@type": "Question",
             "name": "Is Wharf only for Kirby?",
             "acceptedAnswer": { "@type": "Answer", "text": "No. Any folder of PHP is a project. When you add one, Wharf recognises Kirby, Laravel, WordPress, Statamic, Symfony, Craft CMS and Drupal and picks ready-made nginx and Apache rules for it. You can change the pick, or choose none, for each project." }
           },
           {
             "@type": "Question",
-            "name": "What about a database?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Version 1 covers PHP and the webserver. WordPress, Laravel, Craft CMS or Drupal reach the MySQL, MariaDB or PostgreSQL you already run, at 127.0.0.1 as usual, for example one installed with Homebrew, your package manager or the official installer. A database managed by Wharf is on the roadmap." }
+            "name": "Which PHP versions can I use?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Any version already on your computer is used where it is. Every version that still gets security fixes can be downloaded from Settings. The default is the newest version in active support, and each project can pick its own." }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Windows warn me about the installer?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The Windows installer is not code-signed, because a certificate costs more than a free tool can carry. SmartScreen warns once: choose More info, then Run anyway. SHA256SUMS in the same release lets you check the file first." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I remove Wharf again?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Almost everything it writes is in the ~/Wharf folder. The privacy page lists each place outside it and how to undo the change. Projects you added from elsewhere stay as they are. Move anything you keep in ~/Wharf/www before you delete the folder." }
+          },
+          {
+            "@type": "Question",
+            "name": "Why .localhost and not .test?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The name .localhost is reserved for your own computer (RFC 6761). macOS, Linux and every current browser answer it by themselves, so nothing is written to the hosts file. A made-up ending such as .test needs the hosts file instead, which macOS 26 does not reliably read." }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the www folder for?",
+            "acceptedAnswer": { "@type": "Answer", "text": "It is optional. A folder put in ~/Wharf/www shows up in the app, ready to add with one click, under its own name. Projects anywhere else are added with Add project…." }
           },
           {
             "@type": "Question",
             "name": "Can I install an older nginx or Apache for one project?",
             "acceptedAnswer": { "@type": "Answer", "text": "Not yet. Wharf installs the newest nginx and Apache, because the places it gets them from rarely offer older versions." }
-          },
-          {
-            "@type": "Question",
-            "name": "Can I download Wharf?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes: a DMG for macOS, an AppImage for Linux and an installer for Windows, on the GitHub releases page. The Windows installer is not code-signed, because a certificate costs more than a free tool can carry, so SmartScreen warns once: choose More info, then Run anyway." }
           }
         ]
       }
@@ -141,11 +152,6 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <aside class="notice" aria-label="Bug reports">
-    <p class="wrap">Something broken or missing?
-    <a href="https://github.com/kreativ-anders/wharf-dev/issues">Open an issue on GitHub</a>.</p>
-  </aside>
-
   <header class="site wrap">
     <a class="brand" href="./" aria-label="Wharf, home">
       <svg class="pier" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M0 10h100v15H0zM16 10h15v52H16zM69 10h15v52H69zM0 72.5L5 74.66 10 76.61 15 78.16 20 79.16 25 79.5 30 79.16 35 78.16 40 76.61 45 74.66 50 72.5 55 70.34 60 68.39 65 66.84 70 65.84 75 65.5 80 65.84 85 66.84 90 68.39 95 70.34 100 72.5V87.5L95 85.34 90 83.39 85 81.84 80 80.84 75 80.5 70 80.84 65 81.84 60 83.39 55 85.34 50 87.5 45 89.66 40 91.61 35 93.16 30 94.16 25 94.5 20 94.16 15 93.16 10 91.61 5 89.66 0 87.5z"/></svg>
@@ -153,127 +159,84 @@
     </a>
     <nav aria-label="Main">
       <a href="#features">Features</a>
-      <a href="#status">Status</a>
-      <a href="#support">Support</a>
+      <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
-      <a href="privacy.html">Privacy</a>
+      <a href="#support">Support</a>
       <a href="https://github.com/kreativ-anders/wharf-dev">GitHub</a>
     </nav>
     <div class="theme" role="group" aria-label="Colour theme" hidden>
-      <button type="button" value="light" aria-pressed="true" title="Light"><span aria-hidden="true">☀</span><span class="sr-only">Light</span></button>
-      <button type="button" value="dark" aria-pressed="false" title="Dark"><span aria-hidden="true">☾</span><span class="sr-only">Dark</span></button>
+      <button type="button" value="light" aria-pressed="true" title="Light"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg><span class="sr-only">Light</span></button>
+      <button type="button" value="dark" aria-pressed="false" title="Dark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span class="sr-only">Dark</span></button>
     </div>
   </header>
 
   <main id="main">
     <!-- Hero -->
     <section class="hero wrap" aria-labelledby="hero-title">
-      <p class="eyebrow">Local PHP development · Windows, macOS &amp; Linux</p>
-      <h1 id="hero-title">Local PHP development.<br><span class="soft">Just files and folders.</span></h1>
-      <p class="lede">
-        Wharf is a local PHP development environment that runs PHP, nginx and
-        Apache right on your computer, like MAMP or Laragon, without Docker or a VM. Every folder is a project with a real address like
-        <code>my-kirby-site.localhost</code>, HTTPS in one switch, and the PHP
-        version it needs.
-      </p>
-      <p class="cta">
-        <a class="button" href="https://github.com/kreativ-anders/wharf-dev/releases/latest">Download for macOS, Windows &amp; Linux</a>
-        <a class="button ghost" href="#how">See how it works</a>
-      </p>
-      <p class="note"><span class="status is-running" aria-hidden="true"></span> Free, MIT licence. DMG for macOS, installer for Windows, AppImage for Linux, from the GitHub releases page. Version 1 covers PHP and the webserver. Your database stays as it is.</p>
-
-      <figure class="shot">
-        <div class="window" aria-hidden="true">
-          <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><span>Wharf</span></div>
-          <div class="toolbar">
-            <span class="appname"><svg class="pier" viewBox="0 0 100 100"><path d="M0 10h100v15H0zM16 10h15v52H16zM69 10h15v52H69zM0 72.5L5 74.66 10 76.61 15 78.16 20 79.16 25 79.5 30 79.16 35 78.16 40 76.61 45 74.66 50 72.5 55 70.34 60 68.39 65 66.84 70 65.84 75 65.5 80 65.84 85 66.84 90 68.39 95 70.34 100 72.5V87.5L95 85.34 90 83.39 85 81.84 80 80.84 75 80.5 70 80.84 65 81.84 60 83.39 55 85.34 50 87.5 45 89.66 40 91.61 35 93.16 30 94.16 25 94.5 20 94.16 15 93.16 10 91.61 5 89.66 0 87.5z"/></svg>Wharf</span>
-            <span class="tools"><span class="chip is-stop-line"><span class="ico">■</span> Stop all</span><span class="chip is-plain">⚙</span></span>
-          </div>
-          <ul class="rows">
-            <li>
-              <span class="status is-running"></span>
-              <span class="who"><span class="name">my-kirby-site</span><span class="url">https://my-kirby-site.localhost</span><span class="meta">nginx 1.27.3 · PHP 8.4.12</span></span>
-              <span class="acts"><span class="act"><span class="ico">↗</span> Open</span><span class="act is-restart"><span class="ico">↻</span> Restart</span><span class="act"><span class="ico">⋯</span> Settings</span><span class="act is-stop"><span class="ico">■</span> Stop</span></span>
-            </li>
-            <li>
-              <span class="status is-running"></span>
-              <span class="who"><span class="name">legacy-app</span><span class="url">http://legacy-app.localhost</span><span class="meta">Apache 2.4.62 · PHP 8.2.29</span></span>
-              <span class="acts"><span class="act"><span class="ico">↗</span> Open</span><span class="act is-restart"><span class="ico">↻</span> Restart</span><span class="act"><span class="ico">⋯</span> Settings</span><span class="act is-stop"><span class="ico">■</span> Stop</span></span>
-            </li>
-            <li>
-              <span class="status is-idle"></span>
-              <span class="who"><span class="name">client-site</span><span class="url">http://client-site.localhost</span></span>
-              <span class="acts"><span class="act"><span class="ico">↗</span> Open</span><span class="act is-empty"></span><span class="act"><span class="ico">⋯</span> Settings</span><span class="act is-start"><span class="ico">▸</span> Start</span></span>
-            </li>
-          </ul>
-          <div class="fabs"><span class="fab is-castoff">⛵ Cast off</span><span class="fab">+ Add project…</span></div>
+      <div class="pitch">
+        <h1 id="hero-title">Local PHP development without Docker.</h1>
+        <p class="lede">Pick a folder, and Wharf serves it at
+        <code>my-site.localhost</code> with nginx or Apache, HTTPS and the PHP
+        version it needs.</p>
+        <p class="cta">
+          <a class="button" href="https://github.com/kreativ-anders/wharf-dev/releases/latest" data-pirsch-event="Download" data-pirsch-meta-place="hero">Download Wharf</a>
+          <a class="more" href="#how">See how it works</a>
+        </p>
+        <p class="note">Free and open source, for macOS, Windows and Linux.</p>
+      </div>
+      <figure>
+        <div class="shot">
+          <img class="on-light" src="app-light.png" width="560" height="440" alt="The Wharf window: three projects, each with its address, what serves it, and buttons to open, restart, share, set up and stop it.">
+          <img class="on-dark" src="app-dark.png" width="560" height="440" loading="lazy" alt="The Wharf window: three projects, each with its address, what serves it, and buttons to open, restart, share, set up and stop it.">
         </div>
-
-        <div class="tray" aria-hidden="true">
-          <ul>
-            <li>Open Wharf</li>
-            <li class="sep"></li>
-            <li><span class="status is-running"></span>my-kirby-site<span class="chev">›</span></li>
-            <li><span class="status is-running"></span>legacy-app<span class="chev">›</span></li>
-            <li><span class="status is-idle"></span>client-site<span class="chev">›</span></li>
-            <li class="sep"></li>
-            <li>Add project…</li>
-            <li>Stop all</li>
-            <li class="sep"></li>
-            <li>Quit</li>
-          </ul>
-        </div>
-
-        <figcaption>
-          One window, one list of projects: whether each one runs, its
-          address, and what serves it. The tray menu shows the same;
-          “Cast off” stops everything and quits.
-        </figcaption>
+        <figcaption>The whole app: one list of your projects. The tray menu
+        shows the same.</figcaption>
       </figure>
     </section>
 
     <!-- How it works -->
     <section id="how" class="band" aria-labelledby="how-title">
-      <div class="wrap">
-        <p class="eyebrow">How it works</p>
-        <h2 id="how-title">From folder to address in three steps.</h2>
-        <ol class="steps">
-          <li>
-            <h3>Pick a folder</h3>
-            <p>Choose “Add project…” and pick any folder. Your code stays
-            where it is.</p>
-          </li>
-          <li>
-            <h3>Check the setup</h3>
-            <p>Wharf suggests a name, rules for your CMS and a webserver.
-            Change what you need, then choose “Add”.</p>
-          </li>
-          <li>
-            <h3>Open a real URL</h3>
-            <p>Each project gets its own address, with HTTPS if you want it
-            and no port number to remember.</p>
-            <p class="address"><span class="dim">https://</span>my-kirby-site.localhost</p>
-          </li>
-        </ol>
+      <div class="wrap walk">
+        <div>
+          <h2 id="how-title">From folder to address in three steps</h2>
+          <ol class="steps">
+            <li>
+              <h3>Pick a folder</h3>
+              <p>Any folder on your computer. Your code stays where it is.</p>
+            </li>
+            <li>
+              <h3>Check the setup</h3>
+              <p>Wharf suggests a name, a webserver and the rules for your CMS.
+              Change what you need, then choose “Add”.</p>
+            </li>
+            <li>
+              <h3>Open a real URL</h3>
+              <p>Each project gets its own address, with no port number to
+              remember and nothing written to your hosts file.</p>
+            </li>
+          </ol>
+        </div>
+        <div class="shot">
+          <img class="on-light" src="add-light.png" width="428" height="439" loading="lazy" alt="The “Add project” sheet: the name my-kirby-site, the Kirby config template detected in the folder, and nginx as the webserver.">
+          <img class="on-dark" src="add-dark.png" width="428" height="439" loading="lazy" alt="The “Add project” sheet: the name my-kirby-site, the Kirby config template detected in the folder, and nginx as the webserver.">
+        </div>
       </div>
     </section>
 
     <!-- Features -->
-    <section id="features" class="wrap" aria-labelledby="features-title">
-      <p class="eyebrow">Features</p>
-      <h2 id="features-title">Everything a PHP project needs.<br><span class="soft">Nothing it doesn't.</span></h2>
-
-      <ul class="grid">
+    <section id="features" class="wrap split" aria-labelledby="features-title">
+      <h2 id="features-title">Everything a PHP project needs</h2>
+      <ul class="list">
         <li>
           <h3>HTTPS with one switch</h3>
-          <p>Turn it on, and Wharf makes a certificate your browser trusts.
-          Your computer asks once.</p>
+          <p>Wharf makes a certificate your browser trusts. Your computer asks
+          once.</p>
         </li>
         <li>
-          <h3>The PHP you need</h3>
+          <h3>A PHP version per project</h3>
           <p>PHP already on your computer is used where it is. Any supported
-          version is one click away, and each project can pick its own.
-          The default one is also <code>php</code> in your terminal.</p>
+          version is one click away. The default one is also <code>php</code>
+          in your terminal.</p>
         </li>
         <li>
           <h3>nginx or Apache</h3>
@@ -281,15 +244,19 @@
           Its address stays the same.</p>
         </li>
         <li>
-          <h3>Knows your CMS</h3>
-          <p>Kirby, Laravel, WordPress, Statamic, Symfony, Craft CMS or Drupal:
-          Wharf recognises the folder and picks the right webserver rules.
-          Sites that need MySQL or PostgreSQL use the database you already run.</p>
+          <h3>Rules for your CMS</h3>
+          <p>Kirby, Laravel, WordPress, Statamic, Symfony, Craft CMS and Drupal
+          are recognised when you add the folder.</p>
+        </li>
+        <li>
+          <h3>Your site on your phone</h3>
+          <p>Share a running project on your local network and scan the QR code
+          to open it on a real device.</p>
         </li>
         <li>
           <h3>Settings and logs</h3>
-          <p>One <code>php.ini</code> for every PHP version, plus webserver rules
-          and a log folder per project. All plain files that open with one click.</p>
+          <p>One <code>php.ini</code> for every PHP version, webserver rules and
+          a log folder per project. All plain files.</p>
         </li>
         <li>
           <h3>Accessible</h3>
@@ -301,9 +268,8 @@
 
     <!-- Config -->
     <section id="config" class="wrap" aria-labelledby="config-title">
-      <p class="eyebrow">Plain text</p>
-      <h2 id="config-title">Your whole setup is one file you can read.</h2>
-      <p class="intro">Edit it by hand instead of clicking, and Wharf picks up
+      <h2 id="config-title">Just files and folders</h2>
+      <p class="intro">Your whole setup is one file you can read. Edit it by hand instead of clicking, and Wharf picks up
       your changes when you save. Only what differs from the defaults is
       written down.</p>
 
@@ -334,90 +300,128 @@
 │   ├── php.ini
 │   ├── vhosts/     <span class="dim">my-kirby-site.nginx.conf</span>
 │   └── templates/  <span class="dim">laravel.nginx.conf</span>
-└── data/     <span class="dim">logs, certificates, generated configs</span></pre>
+└── data/     <span class="dim">logs, certificates</span></pre>
         </figure>
       </div>
     </section>
 
     <!-- Open source and privacy -->
     <section id="open" class="band" aria-labelledby="open-title">
-      <div class="wrap pair-even">
-        <div class="prose">
-          <p class="eyebrow">Open source</p>
-          <h2 id="open-title">Free, and yours to read.</h2>
-          <p>MIT licence: free for personal and client work.</p>
-          <p class="cta">
-            <a class="button" href="https://github.com/kreativ-anders/wharf-dev">Source on GitHub</a>
-            <a class="button ghost" href="https://github.com/kreativ-anders/wharf-dev/issues">Report an issue</a>
-          </p>
-          <h3 id="support">Pay what you want</h3>
-          <p>Wharf is free and stays free. If it saves you time, you can support
-          its development with an amount of your choice. You pay once; there
-          is no subscription.</p>
-          <p class="cta">
-            <!-- INFO: no target="_blank" — the checkout replaces this tab, so Stripe's redirect lands on thanks.html here, not in an orphaned tab. -->
-            <a class="button ghost" href="https://buy.stripe.com/cNi7sL7h92jM4k9bKSes001">Support Wharf</a>
-          </p>
-        </div>
-        <div class="prose">
-          <p class="eyebrow">Privacy</p>
-          <h2>Nothing leaves your computer.</h2>
-          <p>The app has no account, no analytics, no crash reports. Wharf
+      <div class="wrap thirds">
+        <div>
+          <h2 id="open-title">Nothing leaves your computer</h2>
+          <p>The app has no account, no analytics and no crash reports. Wharf
           downloads only what you ask for, and never touches your hosts file
-          or your project folders. This website counts visits without
-          cookies.</p>
+          or your project folders.</p>
           <p><a href="privacy.html">See everything Wharf changes on your computer</a></p>
+        </div>
+        <div>
+          <h2>Free, and yours to read</h2>
+          <p>MIT licence: free for personal and client work. Something broken or
+          missing? <a href="https://github.com/kreativ-anders/wharf-dev/issues">Open
+          an issue on GitHub</a>, or read what others say in the
+          <a href="https://forum.getkirby.com/t/wharf-local-php-development-just-files-and-folders/35621">Kirby
+          forum</a>.</p>
+          <p><a href="https://github.com/kreativ-anders/wharf-dev">Read the source on GitHub</a></p>
+        </div>
+        <div id="support">
+          <h2>Pay what you want</h2>
+          <p>Wharf stays free. If it saves you time, you can support its
+          development with an amount of your choice, once, with no
+          subscription.</p>
+          <!-- INFO: no target="_blank" — the checkout replaces this tab, so Stripe's redirect lands on thanks.html here, not in an orphaned tab. -->
+          <p><a href="https://buy.stripe.com/cNi7sL7h92jM4k9bKSes001">Support Wharf</a></p>
         </div>
       </div>
     </section>
 
     <!-- Status -->
-    <section id="status" class="wrap" aria-labelledby="status-title">
-      <p class="eyebrow">Status</p>
-      <h2 id="status-title">Where Wharf stands today.</h2>
-      <p class="legend">
-        <span><span class="status is-running" aria-hidden="true"></span> Done</span>
-        <span><span class="status is-busy" aria-hidden="true"></span> Partly</span>
-        <span><span class="status is-idle" aria-hidden="true"></span> Not yet</span>
-      </p>
-      <dl class="state">
-        <div><dt><span class="status is-running" aria-hidden="true"></span>Projects, addresses, tray</dt><dd><span class="sr-only">Done. </span>Add, start, stop, open</dd></div>
-        <div><dt><span class="status is-running" aria-hidden="true"></span>PHP, nginx, Apache, HTTPS</dt><dd><span class="sr-only">Done. </span>Used if present, installed on request</dd></div>
-        <div><dt><span class="status is-running" aria-hidden="true"></span>Desktop app</dt><dd><span class="sr-only">Done. </span>macOS, Windows and Linux</dd></div>
-        <div><dt><span class="status is-running" aria-hidden="true"></span>Downloads</dt><dd><span class="sr-only">Done. </span><a href="https://github.com/kreativ-anders/wharf-dev/releases/latest">Latest release</a>; the Windows installer is not code-signed</dd></div>
-        <div><dt><span class="status is-running" aria-hidden="true"></span>Update check</dt><dd><span class="sr-only">Done. </span>Only when you ask; the download is checked, never run</dd></div>
-      </dl>
-
-      <h3 class="roadmap-title">On the roadmap</h3>
-      <p class="intro">Specified, not built yet. Version 1 is PHP only.</p>
-      <ul class="tags">
-        <li>MySQL / PostgreSQL</li>
-        <li>Mailpit</li>
-        <li>Node.js</li>
-        <li>Go</li>
-        <li>Python</li>
+    <section id="status" class="wrap split" aria-labelledby="status-title">
+      <h2 id="status-title">What version&nbsp;1 leaves out</h2>
+      <ul class="list">
+        <li>
+          <h3>Databases</h3>
+          <p>Your projects use the MySQL or MariaDB you already run. One managed
+          by Wharf is on the roadmap.</p>
+        </li>
+        <li>
+          <h3>Mail and other languages</h3>
+          <p>Mailpit, Node.js, Go and Python are on the roadmap too. Version 1
+          is PHP only.</p>
+        </li>
       </ul>
     </section>
 
     <!-- FAQ -->
-    <section id="faq" class="band" aria-labelledby="faq-title">
-      <div class="wrap narrow">
-        <p class="eyebrow">FAQ</p>
-        <h2 id="faq-title">Frequent questions.</h2>
-        <div class="faq">
+    <section id="faq" class="wrap split" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions before you install</h2>
+      <div class="faq">
           <details>
             <summary>Does Wharf use Docker or a virtual machine?</summary>
             <p>No. PHP, nginx, Apache and mkcert run as ordinary programs on your
             computer, so reading your files is as fast as your disk.</p>
           </details>
           <details>
+            <summary>Is Wharf an alternative to XAMPP, MAMP or Laragon?</summary>
+            <p>Yes, for PHP and the webserver. Wharf runs on macOS, Windows and
+            Linux, gives each project its own address and PHP version, and is
+            open source. The difference to know about: XAMPP, MAMP and Laragon
+            bring a database along, and version 1 of Wharf uses the one you
+            already run.</p>
+          </details>
+          <details>
+            <summary>What about a database?</summary>
+            <p>Version 1 covers PHP and the webserver. WordPress, Laravel, Craft
+            CMS or Drupal reach the MySQL or MariaDB you already run, at
+            <code>127.0.0.1</code> as usual, for example one installed with
+            Homebrew, your package manager or the official installer. For
+            PostgreSQL or SQLite through PDO on macOS and Linux, use a PHP that
+            has those drivers, such as Homebrew’s: the PHP Wharf downloads there
+            leaves them out. A database managed by Wharf is on the roadmap.</p>
+          </details>
+          <details>
             <summary>Will Wharf ask for my password?</summary>
             <p>Adding a project never does. On every system, the first time you
-            turn on HTTPS, your computer has to be told once to trust Wharf's
+            turn on HTTPS, your computer has to be told once to trust Wharf’s
             certificates. You can say no: HTTPS stays on, browsers show a
             warning until you trust it, and Settings offers to ask again. On
             Linux, Wharf also asks once before the first project starts, to use
             ports 80 and 443, and when it installs Apache.</p>
+          </details>
+          <details>
+            <summary>Do I have to move my projects into a special folder?</summary>
+            <p>No. Choose “Add project…” and pick the folder wherever it is, for
+            example a Git checkout in your code folder. It stays where it is, and
+            removing the project never touches its files.</p>
+          </details>
+          <details>
+            <summary>Is Wharf only for Kirby?</summary>
+            <p>No. Any folder of PHP is a project. When you add one, Wharf
+            recognises Kirby, Laravel, WordPress, Statamic, Symfony, Craft CMS
+            and Drupal and picks ready-made nginx and Apache rules for it. You
+            can change the pick, or choose none, for each project.</p>
+          </details>
+          <details>
+            <summary>Which PHP versions can I use?</summary>
+            <p>Any version already on your computer is used where it is. Every
+            version that still gets security fixes can be downloaded from
+            Settings. The default is the newest version in active support, and
+            each project can pick its own.</p>
+          </details>
+          <details>
+            <summary>Why does Windows warn me about the installer?</summary>
+            <p>The Windows installer is not code-signed, because a certificate
+            costs more than a free tool can carry. SmartScreen warns once: choose
+            <em>More info</em>, then <em>Run anyway</em>. <code>SHA256SUMS</code>
+            in the same release lets you check the file first.</p>
+          </details>
+          <details>
+            <summary>Can I remove Wharf again?</summary>
+            <p>Yes. Almost everything it writes is in the <code>~/Wharf</code>
+            folder. The <a href="privacy.html">privacy page</a> lists each place
+            outside it and how to undo the change. Projects you added from
+            elsewhere stay as they are. Move anything you keep in
+            <code>~/Wharf/www</code> before you delete the folder.</p>
           </details>
           <details>
             <summary>Why <code>.localhost</code> and not <code>.test</code>?</summary>
@@ -429,54 +433,45 @@
             not reliably read.</p>
           </details>
           <details>
-            <summary>Which PHP versions can I use?</summary>
-            <p>Any version already on your computer is used where it is. Every
-            version that still gets security fixes can be downloaded from
-            Settings. The default is the newest version in active support, and
-            each project can pick its own.</p>
-          </details>
-          <details>
-            <summary>Do I have to move my projects into a special folder?</summary>
-            <p>No. Choose “Add project…” and pick the folder wherever it is, for
-            example a Git checkout in your code folder. It stays where it is, and
-            removing the project never touches its files.</p>
-          </details>
-          <details>
             <summary>What is the <code>www</code> folder for?</summary>
             <p>It is optional. A folder put in <code>~/Wharf/www</code> shows up
             in the app, ready to add with one click, under its own name. Projects
             anywhere else are added with “Add project…”.</p>
           </details>
           <details>
-            <summary>Is Wharf only for Kirby?</summary>
-            <p>No. Any folder of PHP is a project. When you add one, Wharf
-            recognises Kirby, Laravel, WordPress, Statamic, Symfony, Craft CMS
-            and Drupal and picks ready-made nginx and Apache rules for it. You
-            can change the pick, or choose none, for each project.</p>
-          </details>
-          <details>
-            <summary>What about a database?</summary>
-            <p>Version 1 covers PHP and the webserver. WordPress, Laravel, Craft
-            CMS or Drupal reach the MySQL, MariaDB or PostgreSQL you already run,
-            at <code>127.0.0.1</code> as usual, for example one installed with
-            Homebrew, your package manager or the official installer. A database
-            managed by Wharf is on the roadmap.</p>
-          </details>
-          <details>
             <summary>Can I install an older nginx or Apache for one project?</summary>
             <p>Not yet. Wharf installs the newest nginx and Apache, because the
             places it gets them from rarely offer older versions.</p>
           </details>
-          <details>
-            <summary>Can I download Wharf?</summary>
-            <p>Yes: a DMG for macOS, an AppImage for Linux and an
-            installer for Windows, on the
-            <a href="https://github.com/kreativ-anders/wharf-dev/releases/latest">GitHub releases page</a>. The Windows installer is not
-            code-signed, because a certificate costs more than a free tool can
-            carry, so SmartScreen warns once: choose <em>More info</em>, then
-            <em>Run anyway</em>.</p>
-          </details>
+      </div>
+    </section>
+    <!-- Download: the page ends on its one action -->
+    <section id="download" class="band" aria-labelledby="download-title">
+      <div class="wrap split">
+        <div>
+          <h2 id="download-title">Download Wharf</h2>
+          <p class="dim">The button opens the latest release on GitHub. Take the
+          file for your system.</p>
+          <p class="cta"><a class="button" href="https://github.com/kreativ-anders/wharf-dev/releases/latest" data-pirsch-event="Download" data-pirsch-meta-place="end">Download Wharf</a></p>
         </div>
+        <!-- TODO(direct-downloads): link each file as releases/latest/download/Wharf-… once a release carries the names without a version. -->
+        <ul class="list">
+          <li>
+            <h3>macOS</h3>
+            <p>The <code>.dmg</code>, for macOS 13 or newer on Apple silicon and
+            Intel. Notarised by Apple. Drag Wharf into Applications.</p>
+          </li>
+          <li>
+            <h3>Windows</h3>
+            <p>The <code>.exe</code>, for Windows 10 or 11, x64. Not code-signed:
+            choose <em>More info</em>, then <em>Run anyway</em>.</p>
+          </li>
+          <li>
+            <h3>Linux</h3>
+            <p>The <code>.AppImage</code>, x64. Make it executable, then start
+            it.</p>
+          </li>
+        </ul>
       </div>
     </section>
   </main>

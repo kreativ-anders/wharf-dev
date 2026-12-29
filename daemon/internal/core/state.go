@@ -8,7 +8,6 @@ package core
 import (
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/certs"
 
@@ -251,10 +250,10 @@ func (d *Daemon) snapshot(cfg *config.Config) State {
 		Available:    cfg.Services.PHP.Available,
 		Backends:     d.phpStatuses(cfg),
 		Installs:     installs,
-		Recommended:  php.Recommended(d.now()),
-		Status:       php.StatusAt(cfg.Services.PHP.Version, d.now()),
+		Recommended:  d.phpTimeline().Recommended(d.now(), d.phpBuilds()),
+		Status:       d.phpTimeline().StatusAt(cfg.Services.PHP.Version, d.now()),
 		Dir:          filepath.Join(d.root.Bin(), "php"),
-		Downloadable: downloadable(installs, d.now(), d.latestPHP()),
+		Downloadable: d.downloadablePHP(installs),
 		Downloading:  d.downloadingVersions(),
 		Hidden:       hidden,
 		InUse:        phpUses(cfg, installs),
@@ -354,9 +353,11 @@ func (d *Daemon) phpFullVersion(version string) string {
 	return full
 }
 
-// downloadable is every supported version that is not already installed and
-// able to serve, named by the release it would fetch where that is known.
-func downloadable(installs []php.Install, now time.Time, latest map[string]string) []Download {
+// downloadablePHP is every supported version with a build that is not already
+// installed and able to serve, named by the release it would fetch where that
+// is known.
+func (d *Daemon) downloadablePHP(installs []php.Install) []Download {
+	timeline, now, latest := d.phpTimeline(), d.now(), d.latestPHP()
 	have := map[string]bool{}
 	for _, in := range installs {
 		if in.Servable() {
@@ -364,9 +365,9 @@ func downloadable(installs []php.Install, now time.Time, latest map[string]strin
 		}
 	}
 	out := []Download{}
-	for _, v := range php.Downloadable(now) {
+	for _, v := range timeline.Downloadable(now, d.phpBuilds()) {
 		if !have[v] {
-			out = append(out, Download{Version: v, Status: php.StatusAt(v, now), FullVersion: latest[v]})
+			out = append(out, Download{Version: v, Status: timeline.StatusAt(v, now), FullVersion: latest[v]})
 		}
 	}
 	return out

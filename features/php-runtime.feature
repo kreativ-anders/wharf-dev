@@ -105,6 +105,28 @@ Feature: PHP runtime detection and selection
     Then every PHP version still receiving security fixes that is not installed is offered for download
     And end-of-life versions are not offered
 
+  # INFO: Two lists decide: php.net says how long a version is supported, the
+  # download source which versions exist for this OS and CPU. Both are read
+  # together, only when the user opens the PHP page (dev/architecture.md §4b).
+  Scenario: A new PHP version is offered without updating Wharf
+    Given PHP "8.6" was released after this version of Wharf
+    And the download source publishes a build of "8.6" for this OS and CPU
+    When the user opens the PHP page in Settings
+    Then "8.6" is offered for download with the support status php.net gives it
+    And the global default stays the version it was
+
+  Scenario: A PHP version without a build is not offered
+    Given PHP "8.6" is released and supported
+    And the download source publishes no build of "8.6" for this OS and CPU
+    When the user opens the PHP page in Settings
+    Then "8.6" is neither offered for download nor recommended
+
+  Scenario: Without a connection the last known PHP versions are offered
+    Given Wharf looked up the PHP versions before and was restarted since
+    When the user opens the PHP page in Settings without a connection
+    Then the versions found by the last lookup are offered
+    And if there never was a lookup, the versions this Wharf was built with are offered
+
   Scenario: A download offer names the release it downloads
     Given PHP "8.5" is not installed on the machine
     When the user opens the PHP page in Settings

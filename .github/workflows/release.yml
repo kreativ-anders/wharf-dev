@@ -1,9 +1,8 @@
 name: Release
 
-# INFO: The repository's only workflow: gate → (bump) → build on each OS → one
-# atomic release. There is deliberately no push/PR CI — `make check` runs
-# locally before a commit (CLAUDE.md §4). The why behind each part, and the
-# two ways to cut a release, are in dev/releasing.md:
+# INFO: gate → (bump) → build on each OS → one atomic release. The gate is
+# tests.yml, the same tests every pull request runs. The why behind each part,
+# and the two ways to cut a release, are in dev/releasing.md:
 #
 #   A) by hand: `make release BUMP=minor`, then push the commit and the tag.
 #   B) by button: Actions → Release → "Run workflow" with bump patch/minor/major
@@ -41,52 +40,10 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-env:
-  # WARNING: Pinned, not floating: a new Flutter can change what a tagged build
-  # produces without a commit here. Raise it deliberately, after `make check`
-  # passes locally on the new version. Go is pinned by daemon/go.mod.
-  FLUTTER_VERSION: "3.50.4"
-
 jobs:
   # INFO: Nothing is bumped, built or released unless this is green.
   gate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: daemon/go.mod
-          cache: false # no dependencies to cache
-
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-
-      # WARNING: A tag that disagrees with the pubspec would ship assets named after
-      # one version and an app that reports another.
-      - name: Tag matches gui/pubspec.yaml
-        if: startsWith(github.ref, 'refs/tags/')
-        run: bash tool/version.sh check-tag "$GITHUB_REF_NAME"
-
-      - name: gofmt
-        run: |
-          unformatted="$(gofmt -l daemon)"
-          if [ -n "$unformatted" ]; then
-            echo "::error::not gofmt-ed (run make fmt): $unformatted"
-            exit 1
-          fi
-
-      # INFO: `flutter test` compiles the tray and window plugins' native code.
-      - name: Linux build tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang pkg-config libgtk-3-dev libx11-dev libxi-dev
-
-      # INFO: Both halves, both sync guards, the GUI against the real daemon, and
-      # every OS the daemon must still compile for.
-      - run: make check cross
+    uses: ./.github/workflows/tests.yml
 
   # INFO: Only for a dispatch with a bump or an exact version.
   bump:
@@ -165,7 +122,7 @@ jobs:
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: ${{ needs.gate.outputs.flutter-version }}
 
       # WARNING: Read once, before anything builds: a build step that touches a
       # tracked file would otherwise stamp a release as ".dirty". Make, the
@@ -351,6 +308,16 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      # INFO: Without the version, releases/latest/download/<name> stays one address
+      # for every release (dev/releasing.md §5).
+      - name: File names without the version
+        run: |
+          for f in dist/Wharf-*; do
+            new="${f/-${TAG#v}-/-}"
+            [ "$new" != "$f" ] || { echo "::error::$f does not carry the version ${TAG#v}"; exit 1; }
+            mv "$f" "$new"
+          done
 
       # WARNING: `sha256sum Wharf-*`, not `*`: the redirect creates SHA256SUMS before
       # the command runs, and `*` would hash the empty file into itself. The

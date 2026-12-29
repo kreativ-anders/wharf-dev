@@ -290,6 +290,23 @@ user asks — "Download" in the PHP picker, or turning SSL on without mkcert:
 | Apache, macOS | nothing to install — macOS ships `/usr/sbin/httpd` | — |
 | Apache, Linux | the distribution's package (apt, dnf, zypper or pacman), behind one password prompt | the distribution's own |
 
+Which PHP versions are offered is looked up as well, so a new one needs no
+Wharf release. Opening Settings → PHP reads two lists, at most every ten
+minutes: the download source's index says which versions have a build for this
+OS and CPU, and `https://www.php.net/releases/branches.php` says how long each is
+supported. A version is offered when it is in both and still gets security
+fixes. The Windows index alone would not do: it still carries 7.4 and 8.0.
+
+- The result is kept in `data/php-releases.json` for a start without a
+  connection. The exact release is left out of it, because a newer one may have
+  replaced it.
+- Before the first lookup, the table in `internal/php/support.go` stands in.
+  Nothing is looked up at a first start.
+- If php.net cannot be reached, the support dates known so far hold, and a
+  version without any is not offered.
+- A lookup never changes the default version. It only adds to what can be
+  downloaded, and "recommended" never names a version without a build.
+
 **Why "bulk", and what it leaves out.** Wharf is a development tool for PHP
 projects in general. It does not implement one framework's requirements.
 The PHP it downloads should therefore run a typical project without setup.
@@ -418,6 +435,7 @@ wharf/
     ├── wharf.endpoint  # where the daemon is listening — see §4a
     ├── log/wharfd.log  # the daemon's own log (per-service logs sit beside it)
     ├── wharf.sock      # unix transport only
+    ├── php-releases.json  # the PHP versions the last lookup found (§4b)
     ├── gen/            # generated configs (overwritten on start): nginx.conf and
     │                   #   apache.conf include nginx/<project>.conf and
     │                   #   apache/<project>.conf; run/ holds pid files

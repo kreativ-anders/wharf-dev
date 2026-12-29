@@ -40,7 +40,7 @@ const (
 	// MethodPHPSettings creates config/php.ini if needed and returns its
 	// path, for the GUI to open.
 	MethodPHPSettings = "services.phpSettings"
-	// MethodPHPReleases looks up the release each PHP download would fetch.
+	// MethodPHPReleases looks up which PHP versions can be downloaded.
 	MethodPHPReleases = "services.phpReleases"
 	// MethodInstallWebserver installs nginx or Apache; MethodDetectWebservers
 	// re-scans for them.

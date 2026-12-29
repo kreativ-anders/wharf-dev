@@ -281,9 +281,9 @@ class Daemon extends ChangeNotifier {
     });
   }
 
-  /// Looks up the release each PHP download would fetch, so the offers can
-  /// name it. Quiet: offline, the offers keep their minor version, which is
-  /// no reason for a notice (features/php-runtime.feature).
+  /// Looks up which PHP versions can be downloaded and the release each would
+  /// fetch. Quiet: offline, the last known versions stay on offer, which is no
+  /// reason for a notice (features/php-runtime.feature).
   Future<void> checkPhpReleases() async {
     _set(() => _pending++);
     try {

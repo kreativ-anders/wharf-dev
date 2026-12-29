@@ -3,6 +3,8 @@
 package php
 
 import (
+	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -15,16 +17,25 @@ import (
 // active (bug-fix) support followed by two years of security fixes. The
 // closest equivalent to "the latest LTS" is therefore the newest release still
 // in active support, which is what Recommended returns.
-//
-// This table is the one piece of the daemon that goes stale with time rather
-// than with code. Update it when PHP publishes a new minor version; the dates
-// come from https://www.php.net/supported-versions.php.
 type Release struct {
-	Version       string
-	Released      time.Time
-	ActiveUntil   time.Time
-	SecurityUntil time.Time
+	Version       string    `json:"version"`
+	Released      time.Time `json:"released"`
+	ActiveUntil   time.Time `json:"active_until"`
+	SecurityUntil time.Time `json:"security_until"`
 }
+
+// valid keeps out what a lookup may carry but Wharf cannot use: versions
+// older than MinimumForKirby, entries without dates, names that are no
+// version — the version becomes a folder name under bin/php.
+func (r Release) valid() bool {
+	return minorVersion.MatchString(r.Version) && !Less(r.Version, MinimumForKirby) &&
+		!r.Released.IsZero() && r.Released.Before(r.ActiveUntil) && !r.SecurityUntil.Before(r.ActiveUntil)
+}
+
+var minorVersion = regexp.MustCompile(`^\d{1,3}\.\d{1,3}$`)
+
+// Timeline is a list of releases, oldest first.
+type Timeline []Release
 
 func date(s string) time.Time {
 	t, err := time.Parse("2006-01-02", s)
@@ -34,8 +45,14 @@ func date(s string) time.Time {
 	return t
 }
 
-// Releases is ordered oldest first.
-var Releases = []Release{
+// BuiltIn is the timeline this Wharf was built with. It holds until the first
+// lookup at php.net (php-runtime.feature, "A new PHP version is offered
+// without updating Wharf").
+//
+// WARNING: Add a version only once static-php-cli publishes it as well: a
+// first start recommends the newest one here without a lookup, and one with
+// no build for macOS or Linux could not be downloaded there.
+var BuiltIn = Timeline{
 	{"8.1", date("2021-11-25"), date("2023-11-25"), date("2025-12-31")},
 	{"8.2", date("2022-12-08"), date("2024-12-31"), date("2026-12-31")},
 	{"8.3", date("2023-11-23"), date("2025-12-31"), date("2027-12-31")},
@@ -47,9 +64,35 @@ var Releases = []Release{
 // anything older would serve a Kirby site that cannot boot.
 const MinimumForKirby = "8.1"
 
+// With returns t brought up to date by newer: its entries replace those of
+// the same version and add the ones t lacks. Unusable entries are ignored.
+func (t Timeline) With(newer Timeline) Timeline {
+	out := slices.Clone(t)
+	for _, r := range newer {
+		if !r.valid() {
+			continue
+		}
+		if i := slices.IndexFunc(out, func(o Release) bool { return o.Version == r.Version }); i >= 0 {
+			out[i] = r
+		} else {
+			out = append(out, r)
+		}
+	}
+	slices.SortFunc(out, func(a, b Release) int {
+		switch {
+		case Less(a.Version, b.Version):
+			return -1
+		case Less(b.Version, a.Version):
+			return 1
+		}
+		return 0
+	})
+	return out
+}
+
 // Known returns the release entry for a version.
-func Known(version string) (Release, bool) {
-	for _, r := range Releases {
+func (t Timeline) Known(version string) (Release, bool) {
+	for _, r := range t {
 		if r.Version == version {
 			return r, true
 		}
@@ -67,16 +110,16 @@ const (
 	StatusSecurity Status = "security"
 	// StatusEndOfLife receives nothing.
 	StatusEndOfLife Status = "eol"
-	// StatusUnreleased is in the table but not out yet.
+	// StatusUnreleased is in the timeline but not out yet.
 	StatusUnreleased Status = "unreleased"
-	// StatusUnknown is a version the table does not list, such as a build the
+	// StatusUnknown is a version the timeline does not list, such as a build the
 	// user compiled themselves.
 	StatusUnknown Status = "unknown"
 )
 
 // StatusAt reports where a version stands at a given time.
-func StatusAt(version string, now time.Time) Status {
-	r, ok := Known(version)
+func (t Timeline) StatusAt(version string, now time.Time) Status {
+	r, ok := t.Known(version)
 	if !ok {
 		return StatusUnknown
 	}
@@ -92,28 +135,48 @@ func StatusAt(version string, now time.Time) Status {
 	}
 }
 
-// Recommended is the version to default to when nothing is installed: the
-// newest release still in active support. It never returns an unreleased
-// version, so a table updated ahead of a release does not point the daemon at
-// a build nobody can download yet.
-func Recommended(now time.Time) string {
-	best := ""
-	for _, r := range Releases {
-		if StatusAt(r.Version, now) != StatusActive {
+// Downloadable lists the versions worth offering for download, newest first:
+// every release still receiving at least security fixes that has a build for
+// this platform. builds names those; nil means nobody has looked yet, and the
+// versions Wharf was built with stand in. End-of-life releases are left out on
+// purpose (php-runtime.feature, "Only supported versions are offered for
+// download").
+func (t Timeline) Downloadable(now time.Time, builds []string) []string {
+	var out []string
+	for _, r := range slices.Backward(t) {
+		if builds == nil {
+			if _, ok := BuiltIn.Known(r.Version); !ok {
+				continue
+			}
+		} else if !slices.Contains(builds, r.Version) {
 			continue
 		}
-		if best == "" || Less(best, r.Version) {
-			best = r.Version
+		switch t.StatusAt(r.Version, now) {
+		case StatusActive, StatusSecurity:
+			out = append(out, r.Version)
 		}
 	}
-	if best != "" {
-		return best
+	return out
+}
+
+// Recommended is the version to default to when nothing is installed: the
+// newest downloadable release still in active support, so the daemon never
+// points at a build nobody can download.
+func (t Timeline) Recommended(now time.Time, builds []string) string {
+	offered := t.Downloadable(now, builds)
+	for _, v := range offered {
+		if t.StatusAt(v, now) == StatusActive {
+			return v
+		}
 	}
-	// INFO: Every listed release has aged out — the table needs updating. Fall back
-	// to the newest one that was ever released rather than to nothing.
-	for i := len(Releases) - 1; i >= 0; i-- {
-		if !now.Before(Releases[i].Released) {
-			return Releases[i].Version
+	if len(offered) > 0 {
+		return offered[0]
+	}
+	// INFO: Every known release has aged out. Fall back to the newest one that
+	// was ever released rather than to nothing.
+	for _, r := range slices.Backward(t) {
+		if !now.Before(r.Released) {
+			return r.Version
 		}
 	}
 	return MinimumForKirby
@@ -123,10 +186,11 @@ func Recommended(now time.Time) string {
 // version in active support, else the newest still receiving security fixes,
 // else the newest installed at all. It returns "" when nothing is installed,
 // leaving the caller to fall back to Recommended.
-func Preferred(installed []string, now time.Time) string {
+func (t Timeline) Preferred(installed []string, now time.Time) string {
 	byStatus := map[Status][]string{}
 	for _, v := range installed {
-		byStatus[StatusAt(v, now)] = append(byStatus[StatusAt(v, now)], v)
+		s := t.StatusAt(v, now)
+		byStatus[s] = append(byStatus[s], v)
 	}
 	for _, s := range []Status{StatusActive, StatusSecurity, StatusUnknown, StatusEndOfLife} {
 		if best := newest(byStatus[s]); best != "" {

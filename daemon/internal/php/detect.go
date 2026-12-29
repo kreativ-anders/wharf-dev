@@ -26,7 +26,8 @@ type Install struct {
 	FastCGI string `json:"fastcgi,omitempty"`
 	// Source is "vendored" for a build under bin/php/, "system" otherwise.
 	Source string `json:"source"`
-	// Status is the support status at detection time.
+	// Status is the support status. Detection leaves it empty: it depends on
+	// the date and on the timeline, so the snapshot fills it in.
 	Status Status `json:"status"`
 }
 
@@ -60,8 +61,6 @@ type Detector struct {
 	Candidates []string
 	// Probe reports a binary's full version. Defaults to running `php -v`.
 	Probe func(ctx context.Context, bin string) (string, error)
-	// Now fixes the clock for support-status calculation.
-	Now func() time.Time
 	// Hidden reports whether the user hid a system install's folder. It is
 	// passed over before the versions found are merged, so another copy of
 	// the same version can take its place. Builds under VendorDir are never
@@ -82,11 +81,6 @@ func NewDetector(vendorDir string) *Detector {
 // found in more than one place are reported once, preferring a vendored build
 // over a system one so the tool's own copy always wins.
 func (d *Detector) Detect(ctx context.Context) []Install {
-	now := time.Now
-	if d.Now != nil {
-		now = d.Now
-	}
-
 	found := map[string]Install{}
 	add := func(in Install) {
 		if in.Version == "" {
@@ -96,7 +90,6 @@ func (d *Detector) Detect(ctx context.Context) []Install {
 		if ok && (existing.Source == "vendored" || !in.Servable()) {
 			return
 		}
-		in.Status = StatusAt(in.Version, now())
 		found[in.Version] = in
 	}
 

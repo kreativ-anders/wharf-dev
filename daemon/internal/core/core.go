@@ -59,9 +59,9 @@ type Daemon struct {
 	phpInstalls atomic.Pointer[[]php.Install]
 
 	phpInstaller php.Installer
-	// phpLatest is the newest release of each PHP version the download
-	// source publishes, as last looked up; nil until then.
-	phpLatest atomic.Pointer[phpReleases]
+	// phpReleases is which PHP versions exist, as last looked up; nil until
+	// the first lookup, in this run or an earlier one.
+	phpReleases atomic.Pointer[phpReleases]
 	// downloading holds the PHP versions being downloaded right now, and
 	// installing the webservers being installed. They have their own lock
 	// because an install runs for a while outside mu, so the rest of the
@@ -230,9 +230,6 @@ func New(opts Options) (*Daemon, error) {
 	if now == nil {
 		now = time.Now
 	}
-	if detector.Now == nil {
-		detector.Now = now
-	}
 
 	d := &Daemon{
 		root:         opts.Root,
@@ -279,6 +276,7 @@ func New(opts Options) (*Daemon, error) {
 	// the window never disagree about what is running.
 	sup.OnChange(func(supervisor.Status) { d.publish() })
 	d.ensureStaticINIs()
+	d.loadPHPReleases()
 
 	// INFO: A fresh config has no idea what is installed; first run finds out, so
 	// the tool is usable without a download step.
@@ -315,9 +313,9 @@ func (d *Daemon) FirstRunSetup(ctx context.Context) error {
 		}
 	}
 
-	chosen := php.Preferred(usable, d.now())
+	chosen := d.phpTimeline().Preferred(usable, d.now())
 	if chosen == "" {
-		chosen = php.Recommended(d.now())
+		chosen = d.phpTimeline().Recommended(d.now(), d.phpBuilds())
 	}
 
 	_, err := d.store.Update(func(c *config.Config) error {

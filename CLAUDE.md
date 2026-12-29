@@ -93,6 +93,7 @@ wharf/
 ├── .github/
 │   ├── dependabot.yml         weekly update pull requests: Go, pub, actions — not a workflow
 │   └── workflows/
+│       ├── tests.yml          the tests on every pull request, and the release's gate; pins Flutter
 │       ├── release.yml        THE ONLY BUILD WORKFLOW: gate → bump → build per OS → release
 │       └── rechtzeitig.yml    weekly scan of website and repository, reports to rechtzeitig.dev; builds nothing
 │                              (.github/rechtzeitig.yml holds the rules it turns off, each with a reason)
@@ -120,6 +121,8 @@ wharf/
 │   ├── icon.svg               favicon: the app mark on its tile
 │   ├── apple-touch-icon.png   the app icon at 180 px
 │   ├── og.png                 1200×630 link preview, drawn from the same mark
+│   ├── app-light.png, app-dark.png  the project list, one per theme; drawn by gui/tool/screenshots.dart
+│   ├── add-light.png, add-dark.png  the "Add project" sheet, the same way
 │   ├── robots.txt, sitemap.xml
 │   ├── CNAME                  the site's domain: getwharf.dev
 │   └── .nojekyll              serve the files as-is, no Jekyll build
@@ -190,6 +193,7 @@ wharf/
     ├── assets/tray/           tray icon: template_*.png (macOS), icon_*.png (Linux), icon.ico (Windows);
     │                          each again as *_running, the mark with a dot while anything runs
     ├── tool/draw_icons.py     draws the tray and app icons from one mark
+    ├── tool/screenshots.dart  draws the landing page's app pictures from the app's own widgets; rerun when they change
     ├── lib/
     │   ├── main.dart          window, tray wiring, close-to-tray
     │   ├── daemon.dart        THE APP'S STATE — one snapshot from the daemon
@@ -287,9 +291,10 @@ that records it changes in the same commit.
 - The macOS sandbox stays off (§4 below).
 - The update check looks only when asked and never runs what it
   downloaded (`features/settings.feature`, `dev/architecture.md` §4b).
-- One version source, `gui/pubspec.yaml`; one build workflow, and no push or
-  PR CI (`dev/releasing.md`). The only other workflow, `rechtzeitig.yml`, scans
-  the website and the repository weekly and changes nothing.
+- One version source, `gui/pubspec.yaml`; one build workflow. Every pull
+  request runs `tests.yml`, which is also the release's gate; there is no push
+  CI (`dev/releasing.md`). `rechtzeitig.yml` scans the website and the
+  repository weekly and changes nothing.
 
 **When the code and a document disagree, ask or reconcile both — don't
 guess.** A document that no longer matches was usually forgotten in the last
