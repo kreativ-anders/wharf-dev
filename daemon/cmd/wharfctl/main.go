@@ -61,6 +61,7 @@ const usage = `usage: wharfctl [--root DIR] <command> [args]
   php install <version>      download a version into bin/php/<version>
   php remove <version>       delete a downloaded version, or hide one found on the machine
   php unhide <folder>        show a hidden PHP folder again
+  php releases               look up which PHP versions can be downloaded
   php scan                   re-scan the machine for PHP installations
   php terminal <on|off>      put the default PHP (bin/path) on the terminal PATH, or take it off
   ssl                        install mkcert and trust its certificate authority
@@ -285,6 +286,13 @@ func runPHP(ctx context.Context, c *ipc.Client, args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "releases":
+		var st core.State
+		if err := c.Call(ctx, ipc.MethodPHPReleases, nil, &st); err != nil {
+			return err
+		}
+		printPHP(st.Services.PHP)
+		return nil
 	case "scan":
 		if err := c.Call(ctx, ipc.MethodDetectPHP, nil, nil); err != nil {
 			return err
@@ -332,7 +340,7 @@ func runPHP(ctx context.Context, c *ipc.Client, args []string) error {
 		printPHP(st.Services.PHP)
 		return nil
 	}
-	return fmt.Errorf("usage: wharfctl php [list|use <version>|add <version>|install <version>|remove <version>|unhide <folder>|scan]")
+	return fmt.Errorf("usage: wharfctl php [list|use <version>|add <version>|install <version>|remove <version>|unhide <folder>|releases|scan]")
 }
 
 // printPHP renders the version picker as a list: which version is selected,
@@ -343,6 +351,10 @@ func printPHP(p core.PHP) {
 	if len(p.Downloadable) > 0 {
 		var vs []string
 		for _, d := range p.Downloadable {
+			if d.FullVersion != "" {
+				vs = append(vs, fmt.Sprintf("%s (%s)", d.Version, d.FullVersion))
+				continue
+			}
 			vs = append(vs, d.Version)
 		}
 		fmt.Printf("download   %s  (wharfctl php install <version>)\n", strings.Join(vs, ", "))

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -26,7 +27,7 @@ func TestStatusAtTracksTheSupportTimeline(t *testing.T) {
 		{"7.4", "2026-06-01", StatusUnknown},
 	}
 	for _, c := range cases {
-		if got := StatusAt(c.version, at(c.when)); got != c.want {
+		if got := BuiltIn.StatusAt(c.version, at(c.when)); got != c.want {
 			t.Errorf("StatusAt(%s, %s) = %s, want %s", c.version, c.when, got, c.want)
 		}
 	}
@@ -34,15 +35,15 @@ func TestStatusAtTracksTheSupportTimeline(t *testing.T) {
 
 func TestRecommendedIsTheNewestActivelySupportedRelease(t *testing.T) {
 	// INFO: Between 8.4's release and 8.5's, 8.4 is the newest in active support.
-	if got := Recommended(at("2025-06-01")); got != "8.4" {
+	if got := BuiltIn.Recommended(at("2025-06-01"), nil); got != "8.4" {
 		t.Errorf("Recommended(2025-06-01) = %s, want 8.4", got)
 	}
 	// INFO: Once 8.5 is out, it takes over.
-	if got := Recommended(at("2026-03-01")); got != "8.5" {
+	if got := BuiltIn.Recommended(at("2026-03-01"), nil); got != "8.5" {
 		t.Errorf("Recommended(2026-03-01) = %s, want 8.5", got)
 	}
 	// INFO: An unreleased version is never recommended, however new the table is.
-	if got := Recommended(at("2024-01-01")); got != "8.3" {
+	if got := BuiltIn.Recommended(at("2024-01-01"), nil); got != "8.3" {
 		t.Errorf("Recommended(2024-01-01) = %s, want 8.3", got)
 	}
 }
@@ -50,18 +51,18 @@ func TestRecommendedIsTheNewestActivelySupportedRelease(t *testing.T) {
 func TestPreferredChoosesFromWhatIsInstalled(t *testing.T) {
 	now := at("2026-03-01") // INFO: 8.4 and 8.5 active; 8.2 and 8.3 security; 8.1 EOL
 
-	if got := Preferred([]string{"8.1", "8.3", "8.4"}, now); got != "8.4" {
+	if got := BuiltIn.Preferred([]string{"8.1", "8.3", "8.4"}, now); got != "8.4" {
 		t.Errorf("Preferred = %s, want the actively supported 8.4", got)
 	}
 	// INFO: With nothing active installed, the newest still getting security fixes.
-	if got := Preferred([]string{"8.1", "8.2", "8.3"}, now); got != "8.3" {
+	if got := BuiltIn.Preferred([]string{"8.1", "8.2", "8.3"}, now); got != "8.3" {
 		t.Errorf("Preferred = %s, want 8.3", got)
 	}
 	// INFO: Only end-of-life builds: still better than nothing, and the GUI says so.
-	if got := Preferred([]string{"8.1"}, now); got != "8.1" {
+	if got := BuiltIn.Preferred([]string{"8.1"}, now); got != "8.1" {
 		t.Errorf("Preferred = %s, want 8.1", got)
 	}
-	if got := Preferred(nil, now); got != "" {
+	if got := BuiltIn.Preferred(nil, now); got != "" {
 		t.Errorf("Preferred(nothing) = %q, want empty so the caller falls back", got)
 	}
 }
@@ -88,16 +89,16 @@ func TestMinor(t *testing.T) {
 // The release table is the one thing here that ages; a self-inconsistent entry
 // would silently distort every recommendation.
 func TestReleaseTableIsConsistent(t *testing.T) {
-	for i, r := range Releases {
+	for i, r := range BuiltIn {
 		if !r.Released.Before(r.ActiveUntil) || !r.ActiveUntil.Before(r.SecurityUntil) {
 			t.Errorf("%s: dates out of order: released %s, active until %s, security until %s",
 				r.Version, r.Released, r.ActiveUntil, r.SecurityUntil)
 		}
-		if i > 0 && !Less(Releases[i-1].Version, r.Version) {
-			t.Errorf("Releases is not ordered oldest first at %s", r.Version)
+		if i > 0 && !Less(BuiltIn[i-1].Version, r.Version) {
+			t.Errorf("BuiltIn is not ordered oldest first at %s", r.Version)
 		}
 	}
-	if _, ok := Known(MinimumForKirby); !ok {
+	if _, ok := BuiltIn.Known(MinimumForKirby); !ok {
 		t.Errorf("MinimumForKirby %s is not in the release table", MinimumForKirby)
 	}
 }
@@ -117,7 +118,6 @@ func TestDetectFindsVendoredBuilds(t *testing.T) {
 		VendorDir:  vendor,
 		Candidates: []string{},
 		Probe:      func(context.Context, string) (string, error) { return "8.3.14", nil },
-		Now:        func() time.Time { return at("2026-03-01") },
 	}
 	got := d.Detect(context.Background())
 
@@ -134,9 +134,6 @@ func TestDetectFindsVendoredBuilds(t *testing.T) {
 	if got[0].Source != "vendored" || !got[0].Servable() {
 		t.Errorf("install = %+v, want a servable vendored build", got[0])
 	}
-	if got[0].Status != StatusSecurity {
-		t.Errorf("status = %s, want security in March 2026", got[0].Status)
-	}
 }
 
 func TestDetectAdoptsSystemInstalls(t *testing.T) {
@@ -150,7 +147,6 @@ func TestDetectAdoptsSystemInstalls(t *testing.T) {
 		VendorDir:  filepath.Join(dir, "none"),
 		Candidates: []string{cli},
 		Probe:      func(context.Context, string) (string, error) { return "8.4.3", nil },
-		Now:        func() time.Time { return at("2026-03-01") },
 	}
 	got := d.Detect(context.Background())
 	if len(got) != 1 {
@@ -158,9 +154,6 @@ func TestDetectAdoptsSystemInstalls(t *testing.T) {
 	}
 	if got[0].Source != "system" || got[0].Version != "8.4" || !got[0].Servable() {
 		t.Fatalf("install = %+v", got[0])
-	}
-	if got[0].Status != StatusActive {
-		t.Errorf("status = %s, want active", got[0].Status)
 	}
 }
 
@@ -189,7 +182,6 @@ func TestDetectPassesOverWharfsPathFolder(t *testing.T) {
 		Candidates: []string{link, cli},
 		PathDir:    pathDir,
 		Probe:      func(context.Context, string) (string, error) { return "8.4.3", nil },
-		Now:        func() time.Time { return at("2026-03-01") },
 	}
 	got := d.Detect(context.Background())
 	if len(got) != 1 || got[0].Dir != bin {
@@ -231,7 +223,6 @@ func TestDetectPassesOverAnotherWharfsPathFolder(t *testing.T) {
 			}
 			return "8.4.23", nil
 		},
-		Now: func() time.Time { return at("2026-03-01") },
 	}
 	got := d.Detect(context.Background())
 	if len(got) != 1 || got[0].Version != "8.5" {
@@ -255,7 +246,6 @@ func TestVendoredBuildsBeatSystemOnes(t *testing.T) {
 		VendorDir:  vendor,
 		Candidates: []string{sysCLI},
 		Probe:      func(context.Context, string) (string, error) { return "8.4.3", nil },
-		Now:        func() time.Time { return at("2026-03-01") },
 	}
 	got := d.Detect(context.Background())
 	if len(got) != 1 {
@@ -276,7 +266,6 @@ func TestCLIOnlyInstallIsNotServable(t *testing.T) {
 		VendorDir:  filepath.Join(dir, "none"),
 		Candidates: []string{cli},
 		Probe:      func(context.Context, string) (string, error) { return "8.4.3", nil },
-		Now:        func() time.Time { return at("2026-03-01") },
 	}
 	got := d.Detect(context.Background())
 	if len(got) != 1 || got[0].Servable() {
@@ -295,5 +284,62 @@ func stub(t *testing.T, path string) {
 	}
 	if err := os.WriteFile(path, []byte("#!/bin/sh\n"), mode); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func rel(v, released, active, security string) Release {
+	return Release{v, date(released), date(active), date(security)}
+}
+
+func TestATimelineIsBroughtUpToDateByANewerOne(t *testing.T) {
+	got := BuiltIn.With(Timeline{
+		rel("8.10", "2030-11-20", "2032-12-31", "2034-12-31"),
+		rel("8.6", "2026-11-19", "2028-12-31", "2030-12-31"),
+		rel("8.3", "2023-11-23", "2025-12-31", "2028-06-30"), // INFO: extended
+		rel("7.4", "2019-11-28", "2021-11-28", "2022-11-28"), // INFO: older than Kirby runs on
+		rel("../x", "2026-11-19", "2028-12-31", "2030-12-31"),
+		rel("8.7", "2028-12-31", "2026-11-19", "2030-12-31"), // INFO: dates out of order
+		{Version: "8.8"},
+	})
+	var versions []string
+	for _, r := range got {
+		versions = append(versions, r.Version)
+	}
+	if want := []string{"8.1", "8.2", "8.3", "8.4", "8.5", "8.6", "8.10"}; !slices.Equal(versions, want) {
+		t.Fatalf("versions = %v, want %v", versions, want)
+	}
+	if s := got.StatusAt("8.3", at("2028-03-01")); s != StatusSecurity {
+		t.Fatalf("8.3 is %s in 2028-03, want the newer date to count", s)
+	}
+	if s := BuiltIn.StatusAt("8.3", at("2028-03-01")); s != StatusEndOfLife {
+		t.Fatalf("With changed the built-in timeline: 8.3 is %s", s)
+	}
+}
+
+func TestOnlyVersionsWithABuildAreDownloadable(t *testing.T) {
+	timeline := BuiltIn.With(Timeline{rel("8.6", "2026-11-19", "2028-12-31", "2030-12-31")})
+	now := at("2026-12-29")
+	for _, c := range []struct {
+		name        string
+		builds      []string
+		want        []string
+		recommended string
+	}{
+		{"nobody looked yet", nil, []string{"8.5", "8.4", "8.3", "8.2"}, "8.5"},
+		{"8.6 has a build", []string{"8.1", "8.3", "8.4", "8.5", "8.6"}, []string{"8.6", "8.5", "8.4", "8.3"}, "8.6"},
+		{"8.6 has none", []string{"8.4", "8.5"}, []string{"8.5", "8.4"}, "8.5"},
+		{"only a security release has one", []string{"8.3"}, []string{"8.3"}, "8.3"},
+		{"a build php.net does not know", []string{"8.5", "9.9"}, []string{"8.5"}, "8.5"},
+	} {
+		if got := timeline.Downloadable(now, c.builds); !slices.Equal(got, c.want) {
+			t.Errorf("%s: Downloadable = %v, want %v", c.name, got, c.want)
+		}
+		if got := timeline.Recommended(now, c.builds); got != c.recommended {
+			t.Errorf("%s: Recommended = %s, want %s", c.name, got, c.recommended)
+		}
+	}
+	// INFO: A release announced for the future is not offered before its day.
+	if got := timeline.Downloadable(at("2026-11-01"), []string{"8.5", "8.6"}); slices.Contains(got, "8.6") {
+		t.Errorf("8.6 is offered before its release: %v", got)
 	}
 }

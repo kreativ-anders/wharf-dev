@@ -88,7 +88,6 @@ func newFirstRun(t *testing.T, now time.Time, systemVersions ...string) *firstRu
 			Probe: func(_ context.Context, bin string) (string, error) {
 				return full[bin], nil
 			},
-			Now: func() time.Time { return now },
 		},
 		ShellPath: shellpath.NewFake(),
 		Log:       slog.New(slog.NewTextHandler(io.Discard, nil)),
@@ -182,7 +181,7 @@ func TestFirstStartWithNoPHPInstalled(t *testing.T) {
 	st := f.d.State().Services.PHP
 
 	// INFO: Then the newest actively supported PHP version is selected as the default
-	want := php.Recommended(now)
+	want := php.BuiltIn.Recommended(now, nil)
 	if st.Version != want {
 		t.Fatalf("default = %q, want the recommended %q", st.Version, want)
 	}
@@ -460,7 +459,7 @@ func TestOnlySupportedVersionsAreOfferedForDownload(t *testing.T) {
 		t.Fatalf("downloadable = %v, want [8.5 8.4]", got)
 	}
 	// INFO: …and never an end-of-life one, installed or not.
-	if slices.Contains(php.Downloadable(testNow), "8.1") {
+	if slices.Contains(php.BuiltIn.Downloadable(testNow, nil), "8.1") {
 		t.Fatal("end-of-life 8.1 is offered for download")
 	}
 }
@@ -496,6 +495,169 @@ func TestADownloadOfferNamesTheReleaseItDownloads(t *testing.T) {
 	// INFO: Then "8.5" is offered as that release
 	if got := fullVersions(); got["8.5"] != "8.5.1" || got["8.4"] != "8.4.12" {
 		t.Fatalf("offers = %v, want 8.5.1 and 8.4.12", got)
+	}
+}
+
+// lookupDay is after the release of PHP 8.6, which BuiltIn does not know.
+var lookupDay = time.Date(2026, 12, 29, 0, 0, 0, 0, time.UTC)
+
+func php86() php.Timeline {
+	return php.Timeline{{
+		Version:       "8.6",
+		Released:      time.Date(2026, 11, 19, 0, 0, 0, 0, time.UTC),
+		ActiveUntil:   time.Date(2028, 12, 31, 0, 0, 0, 0, time.UTC),
+		SecurityUntil: time.Date(2030, 12, 31, 0, 0, 0, 0, time.UTC),
+	}}
+}
+
+func onLookupDay(o *Options) { o.Now = func() time.Time { return lookupDay } }
+
+// features/php-runtime.feature — "A new PHP version is offered without
+// updating Wharf"
+func TestANewPHPVersionIsOfferedWithoutUpdatingWharf(t *testing.T) {
+	// INFO: Given PHP "8.6" was released after this version of Wharf
+	if _, ok := php.BuiltIn.Known("8.6"); ok {
+		t.Fatal("8.6 is built in now; stage a newer version here")
+	}
+	h := newHarness(t, onLookupDay)
+	before := h.d.State().Services.PHP.Version
+	if slices.Contains(downloadableVersions(h), "8.6") {
+		t.Fatal("8.6 is offered before any lookup")
+	}
+	if h.php.lookups != 0 {
+		t.Fatalf("%d lookups before the user opened the PHP page", h.php.lookups)
+	}
+
+	h.php.latest = map[string]string{"8.4": "8.4.29", "8.5": "8.5.14", "8.6": "8.6.1"}
+	h.php.timeline = php86()
+	if err := h.d.CheckPHPReleases(h.ctx()); err != nil {
+		t.Fatal(err)
+	}
+
+	// INFO: Then "8.6" is offered with the support status php.net gives it
+	st := h.d.State().Services.PHP
+	want := Download{Version: "8.6", Status: php.StatusActive, FullVersion: "8.6.1"}
+	if len(st.Downloadable) == 0 || st.Downloadable[0] != want {
+		t.Fatalf("offers = %+v, want %+v first", st.Downloadable, want)
+	}
+	// INFO: And the global default stays the version it was
+	if st.Version != before {
+		t.Fatalf("the default moved from %s to %s", before, st.Version)
+	}
+
+	// INFO: It downloads and is judged like any other version.
+	if err := h.d.InstallPHP(h.ctx(), "8.6"); err != nil {
+		t.Fatalf("install 8.6: %v", err)
+	}
+	for _, in := range h.d.State().Services.PHP.Installs {
+		if in.Version == "8.6" && in.Status != php.StatusActive {
+			t.Fatalf("installed 8.6 is shown as %s", in.Status)
+		}
+	}
+	if !installed(h.d.State().Services.PHP.Installs, "8.6") {
+		t.Fatal("8.6 is not in the picker")
+	}
+
+	// INFO: Opening the page again soon asks nobody.
+	if err := h.d.CheckPHPReleases(h.ctx()); err != nil || h.php.lookups != 1 {
+		t.Fatalf("err = %v, lookups = %d, want 1", err, h.php.lookups)
+	}
+}
+
+// features/php-runtime.feature — "A PHP version without a build is not
+// offered"
+func TestAPHPVersionWithoutABuildIsNotOffered(t *testing.T) {
+	h := newHarness(t, onLookupDay)
+	h.php.latest = map[string]string{"8.4": "8.4.23", "8.5": "8.5.8"}
+	h.php.timeline = php86()
+	if err := h.d.CheckPHPReleases(h.ctx()); err != nil {
+		t.Fatal(err)
+	}
+	st := h.d.State().Services.PHP
+	if got := downloadableVersions(h); !slices.Equal(got, []string{"8.5", "8.4"}) {
+		t.Fatalf("downloadable = %v, want [8.5 8.4]", got)
+	}
+	if st.Recommended != "8.5" {
+		t.Fatalf("recommended = %s, want 8.5", st.Recommended)
+	}
+}
+
+// features/php-runtime.feature — "Without a connection the last known PHP
+// versions are offered"
+func TestWithoutAConnectionTheLastKnownPHPVersionsAreOffered(t *testing.T) {
+	h := newHarness(t, onLookupDay)
+
+	// INFO: And if there never was a lookup, the built-in versions are offered
+	h.php.latestErr = php.ErrDownload
+	h.php.timeline = php86()
+	if err := h.d.CheckPHPReleases(h.ctx()); !errors.Is(err, php.ErrDownload) {
+		t.Fatalf("err = %v, want ErrDownload", err)
+	}
+	if got := downloadableVersions(h); !slices.Equal(got, []string{"8.5", "8.4"}) {
+		t.Fatalf("downloadable = %v, want the built-in [8.5 8.4]", got)
+	}
+
+	// INFO: Given Wharf looked up the PHP versions before and was restarted
+	h.php.latestErr = nil
+	h.php.latest = map[string]string{"8.5": "8.5.14", "8.6": "8.6.1"}
+	if err := h.d.CheckPHPReleases(h.ctx()); err != nil {
+		t.Fatal(err)
+	}
+	restart := func() *Daemon {
+		opts := h.opts
+		opts.PHPInstaller = &fakeInstaller{latestErr: php.ErrDownload, timelineErr: php.ErrDownload}
+		store, err := config.Load(h.root.ConfigFile())
+		if err != nil {
+			t.Fatal(err)
+		}
+		opts.Store = store
+		d, err := New(opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := d.CheckPHPReleases(h.ctx()); !errors.Is(err, php.ErrDownload) {
+			t.Fatalf("err = %v, want ErrDownload", err)
+		}
+		return d
+	}
+
+	// INFO: Then the versions found by the last lookup are offered, without
+	// naming a release that may have been replaced since
+	want := []Download{{Version: "8.6", Status: php.StatusActive}, {Version: "8.5", Status: php.StatusActive}}
+	if got := restart().State().Services.PHP.Downloadable; !slices.Equal(got, want) {
+		t.Fatalf("offers = %+v, want %+v", got, want)
+	}
+
+	// INFO: A damaged file is as good as none.
+	for _, body := range []string{"{", "null", `{"builds":[]}`} {
+		if err := os.WriteFile(h.root.PHPReleases(), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := restart().State().Services.PHP.Downloadable; len(got) != 2 || got[0].Version != "8.5" {
+			t.Fatalf("with %q in the file, offers = %+v, want the built-in ones", body, got)
+		}
+	}
+}
+
+func TestBuildsAreNamedWhilePHPNetIsUnreachable(t *testing.T) {
+	h := newHarness(t, onLookupDay)
+	h.php.latest = map[string]string{"8.5": "8.5.14", "8.6": "8.6.1"}
+	h.php.timelineErr = php.ErrDownload
+	if err := h.d.CheckPHPReleases(h.ctx()); err != nil {
+		t.Fatal(err)
+	}
+	// INFO: Nobody said yet how long 8.6 is supported, so it is not offered.
+	got := h.d.State().Services.PHP.Downloadable
+	if len(got) != 1 || got[0].FullVersion != "8.5.14" {
+		t.Fatalf("offers = %+v, want 8.5.14 alone", got)
+	}
+	// INFO: The next visit asks again instead of waiting ten minutes.
+	h.php.timelineErr, h.php.timeline = nil, php86()
+	if err := h.d.CheckPHPReleases(h.ctx()); err != nil {
+		t.Fatal(err)
+	}
+	if got := downloadableVersions(h); !slices.Equal(got, []string{"8.6", "8.5"}) {
+		t.Fatalf("downloadable = %v, want [8.6 8.5]", got)
 	}
 }
 

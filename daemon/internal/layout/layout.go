@@ -60,6 +60,11 @@ func (r Root) ProjectLogDir(name string) string {
 // own php.ini (php-settings.feature).
 func (r Root) PHPIni() string { return filepath.Join(r.Config(), "php.ini") }
 
+// PHPReleases remembers which PHP versions the last lookup found
+// (php-runtime.feature, "Without a connection the last known PHP versions are
+// offered").
+func (r Root) PHPReleases() string { return filepath.Join(r.Data(), "php-releases.json") }
+
 // Socket is the IPC endpoint. It lives inside the root rather than in a
 // system runtime directory so that AF_UNIX works unchanged on Windows,
 // macOS and Linux (dev/architecture.md §4).
