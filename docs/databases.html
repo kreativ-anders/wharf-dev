@@ -40,7 +40,7 @@
         "headline": "MySQL and MariaDB for local PHP projects.",
         "description": "Connect a local WordPress, Laravel, Craft CMS or Drupal project to MySQL or MariaDB: install it, create a database, and fix “No such file or directory”.",
         "inLanguage": "en",
-        "dateModified": "2026-12-28",
+        "dateModified": "2026-12-29",
         "image": "https://getwharf.dev/og.png",
         "author": {
           "@type": "Organization",
@@ -193,8 +193,9 @@ GRANT ALL ON my_site.* TO 'my_site'@'127.0.0.1';</pre>
       <div>
         <p>SQLite works with the PHP that Wharf downloads, on every system. A new
         Laravel project starts with SQLite and needs no database server.</p>
-        <p>PostgreSQL works on Linux, and on macOS with PHP 8.5. With PHP 8.2 to
-        8.4 on macOS, a connection through PDO hangs until PHP gives up. On
+        <p>PostgreSQL works on Linux. On macOS it depends on the PHP version:
+        with older ones, a connection through PDO hangs until PHP gives up. If
+        that happens, choose a newer PHP for the project. On
         Windows the PostgreSQL driver is not switched on.</p>
         <p>One catch on macOS and Linux: both drivers come from the Swoole
         extension, so PHP does not list <code>pdo_sqlite</code> or

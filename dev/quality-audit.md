@@ -14,7 +14,9 @@ point is judgement, and a checker that cries wolf gets ignored.
 2. **The landing page** — `docs/`. Title and meta, structured data (the FAQ
    JSON-LD is already guarded by `internal/docsync`), `robots.txt` and
    `sitemap.xml`, Open Graph, heading order, link targets, asset sizes, and
-   whether every promise on the page still matches `features/`. On
+   whether every promise on the page still matches `features/`. The text names
+   no PHP version number, because it would age with every PHP release; only a
+   `wharf.json` example shows one. On
    `compare.html`, check every price, version and system against the linked
    sources and move the date in its table intro and JSON-LD; a claim nothing
    confirms becomes "not stated". Do this at least every three months: German
