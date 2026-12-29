@@ -67,7 +67,7 @@ cross:
 # password prompt is raised.
 run: build
 	@mkdir -p $(BUILD)/dev/root
-	./$(BUILD)/wharfd --root $(BUILD)/dev/root \
+	./$(BUILD)/wharfd --root $(BUILD)/dev/root --terminal=false \
 		--elevator direct --socket /tmp/wharf-dev.sock --log-level debug
 
 # ---------------------------------------------------------------------- GUI
@@ -113,10 +113,12 @@ FLUTTER_DEVICE ?= $(shell uname | tr 'A-Z' 'a-z' | sed 's/darwin/macos/')
 # "Wharf needs permission to use ports 80 and 443" (internal/core/frontdoor.go).
 WHARFD_ARGS ?= --elevator direct
 
+# WARNING: Always --terminal=false: the throwaway root would otherwise take the
+# terminal's PHP from the real Wharf folder, in the user's own startup files.
 gui: build gui-host $(if $(filter linux,$(FLUTTER_DEVICE)),gui-desktop)
 	@mkdir -p $(DEV_ROOT)/www
 	cd gui && WHARF_ROOT=$(DEV_ROOT) \
-		WHARFD_ARGS="$(WHARFD_ARGS)" \
+		WHARFD_ARGS="--terminal=false $(WHARFD_ARGS)" \
 		$(FLUTTER) run -d $(FLUTTER_DEVICE)
 
 # INFO: Linux only. A Wayland compositor shows a window's icon only through the

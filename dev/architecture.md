@@ -520,8 +520,9 @@ them surviving a restart:
   (`features/php-runtime.feature`).
 - `services.php.terminal` — `true` while "Use in terminal" puts `bin/path`
   on the user's PATH. A first start writes it, so it is on unless the user
-  turns it off; `wharfd --terminal=false` leaves it off for a Wharf folder
-  made only for tests, which must not take the PATH from the real one
+  turns it off; `wharfd --terminal=false`, which `make run` and `make gui`
+  pass, leaves it off and the PATH alone for a Wharf folder made only for
+  tests, which must not take the PATH from the real one
   (`features/php-terminal.feature`).
 - `projects[].template` — the config template whose rules the project's
   server block carries; absent means none, and nginx serves the folder as it

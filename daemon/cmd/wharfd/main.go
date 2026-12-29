@@ -41,7 +41,7 @@ func run() error {
 		transFlag   = flag.String("transport", "", "unix or tcp (default: unix, tcp on Windows where dart:io has no unix sockets)")
 		parentFlag  = flag.Int("parent-pid", 0, "exit when this process is gone; the GUI passes its own pid so a crash never leaves the daemon behind")
 		levelFlag   = flag.String("log-level", "info", "debug, info, warn or error")
-		termFlag    = flag.Bool("terminal", true, "turn \"Use in terminal\" on at a first start; false for a Wharf folder used only for tests, which must not change the user's PATH")
+		termFlag    = flag.Bool("terminal", true, "turn \"Use in terminal\" on at a first start, and restore it at every start; false for a Wharf folder used only for tests, which must not change the user's PATH")
 		versionFlag = flag.Bool("version", false, "print version and exit")
 	)
 	flag.Parse()
