@@ -64,9 +64,8 @@ class EditorUnavailable implements Exception {
   String toString() => 'No text editor would open $path — open it by hand.';
 }
 
-/// Opens a project's address in [browser]: the one chosen under
-/// "Browser" in General while it is there, otherwise — and if it will not start — the
-/// system's default browser (features/settings.feature). A variable so widget
+/// Opens a project's address in [browser]: the one chosen in General while it
+/// is there, otherwise — and if it will not start — the system's default browser (features/settings.feature). A variable so widget
 /// tests can see what would have opened without a browser appearing.
 Future<void> Function(String url, Browser browser) openInBrowser = _openInBrowser;
 
@@ -88,25 +87,35 @@ Future<void> _openInBrowser(String url, Browser browser) async {
   await launchUrlString(url);
 }
 
-/// A macOS .app is a folder that `open -a` starts; an app anywhere else is a
-/// file, run with the address. The shape of the path decides, not the OS.
+/// A macOS .app and a Linux .desktop file are started by the OS's own opener,
+/// `open` and `gio`; any other app is run with the address. The shape of the
+/// path decides, not the OS.
 Future<void> _startApp(String app, String url) async {
-  if (app.toLowerCase().endsWith('.app')) {
-    final result = await Process.run('open', ['-a', app, url]);
+  final opener = switch (app.toLowerCase()) {
+    final a when a.endsWith('.app') => ['open', '-a', app, url],
+    final a when a.endsWith('.desktop') => ['gio', 'launch', app, url],
+    _ => null,
+  };
+  if (opener != null) {
+    final [command, ...args] = opener;
+    final result = await Process.run(command, args);
     if (result.exitCode != 0) {
-      throw ProcessException('open', ['-a', app, url], '${result.stderr}', result.exitCode);
+      throw ProcessException(command, args, '${result.stderr}', result.exitCode);
     }
     return;
   }
   await Process.start(app, [url], mode: ProcessStartMode.detached);
 }
 
-/// Asks for the browser projects open in. It starts in /Applications where there
+/// Asks for a browser the list does not name ("Other…"). It starts in /Applications where there
 /// is one (macOS); elsewhere the picker's own default. A variable so widget
 /// tests can answer it without a dialog appearing.
 Future<String?> Function() pickBrowser = () async {
   final apps = Directory('/Applications');
-  final picked = await openFile(initialDirectory: apps.existsSync() ? apps.path : null, confirmButtonText: 'Choose');
+  final picked = await openFile(
+    initialDirectory: apps.existsSync() ? apps.path : null,
+    confirmButtonText: 'Choose',
+  );
   return picked?.path;
 };
 

@@ -122,14 +122,22 @@ Feature: Global settings
     And "appearance": "dark" is written to config/wharf.json
     And choosing "System" again removes the key, so the window follows the OS
 
-  # INFO: The user picks the browser, Wharf does not list installed ones: the
-  # OS's own list holds apps that are not browsers (issue #7).
   Scenario: Choosing the browser projects open in
     Given projects open in the system's default browser
-    When the user presses "Choose browser…" under "Browser" in General and picks Firefox
+    When the user picks Firefox for "Open projects in" under "Browser" in General
     Then "browser" is written to config/wharf.json with Firefox's location
     And "Open" in the window, in a project's settings and in the tray opens the project in Firefox
-    And "Use default browser" removes the key again
+    And picking "Default browser" removes the key again
+
+  # INFO: The OS decides what a browser is. A tool that registers as one, such
+  # as Hammerspoon on macOS, is listed too; Wharf keeps no names of its own.
+  Scenario: The browser list comes from the operating system
+    Given Firefox and Google Chrome are installed
+    When the user opens General
+    Then "Open projects in" offers "Default browser", Firefox, Google Chrome and "Other…"
+    And a browser installed later is offered the next time General is opened
+    And apps the operating system does not know as browsers are not offered
+    And "Other…" opens a file picker for a browser that is not listed
 
   Scenario: A chosen browser that is gone falls back to the default
     Given "browser" names a browser that is no longer there

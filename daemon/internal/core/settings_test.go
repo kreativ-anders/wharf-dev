@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kreativ-anders/wharf-dev/daemon/internal/browsers"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/config"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/download"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/ipc"
@@ -313,7 +314,7 @@ func TestChoosingTheBrowserProjectsOpenIn(t *testing.T) {
 	}
 	// INFO: And "Open" everywhere uses it — the window, the sheet and the tray
 	// all read it from this one snapshot (widgets_test.dart opens it).
-	if got := h.d.State().Browser; got != (Browser{Path: firefox, Found: true}) {
+	if got := h.d.State().Browser; got != (Browser{Name: "Firefox", Path: firefox, Found: true}) {
 		t.Fatalf("browser = %+v, want Firefox, found", got)
 	}
 
@@ -323,7 +324,7 @@ func TestChoosingTheBrowserProjectsOpenIn(t *testing.T) {
 		t.Fatalf("an executable file is an app too: %v", err)
 	}
 
-	// INFO: And "Use default browser" removes the key again
+	// INFO: And picking "Default browser" removes the key again
 	if err := h.d.SetBrowser(""); err != nil {
 		t.Fatal(err)
 	}
@@ -339,6 +340,48 @@ func TestChoosingTheBrowserProjectsOpenIn(t *testing.T) {
 		if err := h.d.SetBrowser(bad); !errors.As(err, &invalid) {
 			t.Fatalf("SetBrowser(%s) err = %v, want invalid", bad, err)
 		}
+	}
+}
+
+// features/settings.feature — "The browser list comes from the operating
+// system"
+func TestTheBrowserListComesFromTheOperatingSystem(t *testing.T) {
+	desktop := filepath.Join(t.TempDir(), "org.mozilla.firefox.desktop")
+	stubBinary(t, desktop)
+	firefox := browsers.Browser{Name: "Firefox", Path: desktop}
+	chrome := browsers.Browser{Name: "Google Chrome", Path: "/Applications/Google Chrome.app"}
+	installed, failure := []browsers.Browser{firefox}, error(nil)
+	h := newHarness(t, func(o *Options) {
+		o.Browsers = func(context.Context) ([]browsers.Browser, error) { return installed, failure }
+	})
+	if got := h.d.State().Browsers; got == nil || len(got) != 0 {
+		t.Fatalf("browsers = %#v before General was opened, want an empty list", got)
+	}
+
+	if err := h.d.DetectBrowsers(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.d.State().Browsers; !slices.Equal(got, installed) {
+		t.Fatalf("browsers = %v, want %v", got, installed)
+	}
+	// INFO: The chosen one is called what the OS calls it, not what its file is.
+	if err := h.d.SetBrowser(desktop); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.d.State().Browser.Name; got != "Firefox" {
+		t.Fatalf("name = %q, want Firefox", got)
+	}
+
+	// INFO: And a browser installed later is offered the next time General is
+	// opened; an OS that does not answer takes none away.
+	installed = []browsers.Browser{firefox, chrome}
+	_ = h.d.DetectBrowsers(t.Context())
+	failure = errors.New("no answer")
+	if err := h.d.DetectBrowsers(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.d.State().Browsers; !slices.Equal(got, installed) {
+		t.Fatalf("browsers = %v, want %v", got, installed)
 	}
 }
 
@@ -359,7 +402,7 @@ func TestAChosenBrowserThatIsGoneFallsBackToTheDefault(t *testing.T) {
 	// INFO: The key stays, so the app is found again once it is reinstalled;
 	// the snapshot says it is gone and where it was expected, which General
 	// shows and every "Open" falls back on (widgets_test.dart).
-	if got := h.d.State().Browser; got != (Browser{Path: firefox, Found: false}) {
+	if got := h.d.State().Browser; got != (Browser{Name: "Firefox", Path: firefox, Found: false}) {
 		t.Fatalf("browser = %+v, want %s, not found", got, firefox)
 	}
 }

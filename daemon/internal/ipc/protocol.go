@@ -50,6 +50,8 @@ const (
 	// MethodSetBrowser records the app projects open in; an empty path is
 	// the system's default browser again.
 	MethodSetBrowser = "settings.setBrowser"
+	// MethodDetectBrowsers asks the OS again which browsers are installed.
+	MethodDetectBrowsers = "settings.detectBrowsers"
 	// MethodCheckUpdates asks GitHub for Wharf's newest release, only ever
 	// on the user's press; MethodDownloadUpdate saves its file for this
 	// system to a path, once it matches the release's SHA256SUMS.

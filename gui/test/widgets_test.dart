@@ -45,6 +45,11 @@ class _BrowserDaemon extends Daemon {
 
   @override
   Future<void> setBrowser(String path) async => chosen.add(path);
+
+  int detected = 0;
+
+  @override
+  Future<void> detectBrowsers() async => detected++;
 }
 
 /// Records each project address opened, with the browser it was opened in.
@@ -726,31 +731,57 @@ void main() {
   });
 
   // features/settings.feature — "Choosing the browser projects open in"
-  testWidgets('General picks the browser projects open in, and every Open uses it', (tester) async {
+  // features/settings.feature — "The browser list comes from the operating
+  // system"
+  testWidgets('General offers the installed browsers, and every Open uses the picked one', (
+    tester,
+  ) async {
     final previous = pickBrowser;
     addTearDown(() => pickBrowser = previous);
-    pickBrowser = () async => '/Applications/Firefox.app';
+    pickBrowser = () async => '/opt/portable/browser';
+    const installed =
+        '"browsers": [{"name": "Firefox", "path": "/Applications/Firefox.app"},'
+        ' {"name": "Google Chrome", "path": "/Applications/Google Chrome.app"}]';
+    String withBrowser(String browser) => _twoProjects.replaceFirst(
+      '"version": "v0.1.0",',
+      '"version": "v0.1.0", $installed, "browser": $browser,',
+    );
+    Future<void> pick(String from, String to) async {
+      await tester.tap(find.text(from));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(to).last);
+      await tester.pumpAndSettle();
+    }
 
-    final daemon = _BrowserDaemon(_twoProjects);
+    final daemon = _BrowserDaemon(withBrowser('{}'));
     await showSettings(tester, daemon);
-    expect(find.text('Browser'), findsOneWidget);
-    expect(find.text('Projects open in your default browser.'), findsOneWidget);
-    await tester.tap(find.text('Choose browser…'));
-    await tester.pump();
+    expect(daemon.detected, 1, reason: 'opening General asks the OS again');
+    await tester.tap(find.text('Default browser'));
+    await tester.pumpAndSettle();
+    for (final name in ['Default browser', 'Firefox', 'Google Chrome', 'Other…']) {
+      expect(find.text(name).hitTestable(), findsOneWidget, reason: name);
+    }
+    await tester.tap(find.text('Firefox').last);
+    await tester.pumpAndSettle();
     expect(daemon.chosen, ['/Applications/Firefox.app']);
+    await pick('Default browser', 'Other…');
+    expect(daemon.chosen.last, '/opt/portable/browser');
 
     // INFO: The daemon recorded it; the snapshot it publishes names it.
-    final firefox = _twoProjects.replaceFirst(
-      '"version": "v0.1.0",',
-      '"version": "v0.1.0", "browser": {"path": "/Applications/Firefox.app", "found": true},',
+    final chosen = _BrowserDaemon(
+      withBrowser('{"name": "Firefox", "path": "/Applications/Firefox.app", "found": true}'),
     );
-    final chosen = _BrowserDaemon(firefox);
     await showSettings(tester, chosen);
-    expect(find.text('Projects open in Firefox.'), findsOneWidget);
-    expect(find.text('/Applications/Firefox.app'), findsOneWidget);
     expect(find.textContaining('was not found'), findsNothing);
-    await tester.tap(find.text('Use default browser'));
+    await pick('Firefox', 'Default browser');
     expect(chosen.chosen, [''], reason: 'the default browser removes the key');
+
+    // INFO: One picked by hand is not in the OS's list and still shown.
+    await showSettings(
+      tester,
+      _BrowserDaemon(withBrowser('{"name": "browser", "path": "/opt/portable/browser", "found": true}')),
+    );
+    expect(find.text('browser'), findsOneWidget);
 
     // INFO: And "Open" in the window, in a project's settings and in the tray
     // opens the project in Firefox.
@@ -780,13 +811,13 @@ void main() {
   testWidgets('a chosen browser that is gone is named, and projects open in the default', (tester) async {
     final gone = _twoProjects.replaceFirst(
       '"version": "v0.1.0",',
-      '"version": "v0.1.0", "browser": {"path": "/Applications/Firefox.app", "found": false},',
+      '"version": "v0.1.0", "browser": {"name": "Firefox", "path": "/Applications/Firefox.app", "found": false},',
     );
     final daemon = fixture(gone);
     await showSettings(tester, daemon);
     expect(find.text('/Applications/Firefox.app'), findsOneWidget, reason: 'where it was expected');
-    expect(find.textContaining('Firefox was not found there'), findsOneWidget);
-    expect(find.text('Projects open in your default browser.'), findsOneWidget);
+    expect(find.textContaining('Firefox was not found.'), findsOneWidget);
+    expect(find.textContaining('open in your default browser'), findsOneWidget);
     // INFO: Then it opens in the system's default browser: what the opener does
     // with an app that is not found.
     expect(daemon.state.browser.found, isFalse);

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/kreativ-anders/wharf-dev/daemon/internal/browsers"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/certs"
 
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/config"
@@ -30,6 +31,8 @@ type State struct {
 	Appearance string `json:"appearance"`
 	// Browser is the app projects open in (settings.feature).
 	Browser Browser `json:"browser"`
+	// Browsers are the installed ones General offers.
+	Browsers []browsers.Browser `json:"browsers"`
 	// WWW is the folder projects are put in by default, which the GUI offers
 	// to open (project-folders.feature, "Opening the www folder").
 	WWW          string    `json:"www"`
@@ -57,6 +60,7 @@ type State struct {
 // GUI then opens the system's default instead (settings.feature, "A chosen
 // browser that is gone falls back to the default").
 type Browser struct {
+	Name  string `json:"name"`
 	Path  string `json:"path"`
 	Found bool   `json:"found"`
 }
@@ -210,7 +214,8 @@ func (d *Daemon) snapshot(cfg *config.Config) State {
 		Root:         d.root.Dir,
 		Version:      d.version,
 		Appearance:   appearance(cfg.Appearance),
-		Browser:      Browser{Path: cfg.Browser, Found: cfg.Browser != "" && browserFound(cfg.Browser)},
+		Browser:      d.browserState(cfg.Browser),
+		Browsers:     d.installedBrowsers(),
 		WWW:          d.root.WWW(),
 		Config:       d.root.Config(),
 		Domain:       wruntime.Domain,

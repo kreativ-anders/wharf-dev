@@ -60,8 +60,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// Opening the PHP page looks up the release each download would fetch
   /// (features/php-runtime.feature, "A download offer names the release it
-  /// downloads").
+  /// downloads"), and opening General which browsers are installed
+  /// (features/settings.feature, "The browser list comes from the operating
+  /// system").
   void _opened(SettingsSection section) {
+    if (section == SettingsSection.general) daemon.detectBrowsers();
     if (section == SettingsSection.php) daemon.checkPhpReleases();
   }
 
@@ -114,7 +117,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _AppearanceSection(daemon: daemon, mode: state.appearance),
         const SizedBox(height: 28),
         _SectionHeader('Browser'),
-        _BrowserSection(daemon: daemon, browser: state.browser),
+        _BrowserSection(daemon: daemon, browser: state.browser, installed: state.browsers),
         const SizedBox(height: 28),
         _SectionHeader('Config file'),
         _ConfigSection(daemon: daemon, config: state.config),
@@ -309,57 +312,64 @@ class _AppearanceSection extends StatelessWidget {
   }
 }
 
-/// The browser every "Open" uses: the system's default, or an app the user
-/// picked. Wharf lists no installed browsers — the OS's own list holds apps
-/// that are not browsers — so the user points at one
-/// (features/settings.feature, "Choosing the browser projects open in").
+/// The browser every "Open" uses: the system's default, one of those the OS
+/// says are installed, or one picked by hand (features/settings.feature,
+/// "Choosing the browser projects open in").
 class _BrowserSection extends StatelessWidget {
-  const _BrowserSection({required this.daemon, required this.browser});
+  const _BrowserSection({required this.daemon, required this.browser, required this.installed});
 
   final Daemon daemon;
   final Browser browser;
+  final List<Browser> installed;
 
-  Future<void> _choose() async {
-    final app = await pickBrowser();
-    if (app != null) await daemon.setBrowser(app);
+  static const _default = '';
+
+  /// Not a path, so it cannot be a browser's.
+  static const _other = '…';
+
+  Future<void> _choose(String? value) async {
+    if (value == null || value == browser.path) return;
+    final path = value == _other ? await pickBrowser() : value;
+    if (path != null) await daemon.setBrowser(path);
   }
 
   @override
   Widget build(BuildContext context) {
-    final small = Theme.of(context).textTheme.bodySmall;
+    final listed = browser.isSystemDefault || installed.any((b) => b.path == browser.path);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            browser.isSystemDefault || !browser.found
-                ? 'Projects open in your default browser.'
-                : 'Projects open in ${browser.name}.',
+          // INFO: Merged, so a screen reader names the menu by its label.
+          MergeSemantics(
+            child: Wrap(
+              spacing: 16,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('Open projects in'),
+                DropdownButton<String>(
+                  value: browser.path,
+                  items: [
+                    const DropdownMenuItem(value: _default, child: Text('Default browser')),
+                    for (final b in installed) DropdownMenuItem(value: b.path, child: Text(b.name)),
+                    if (!listed) DropdownMenuItem(value: browser.path, child: Text(browser.name)),
+                    const DropdownMenuItem(value: _other, child: Text('Other…')),
+                  ],
+                  onChanged: _choose,
+                ),
+              ],
+            ),
           ),
-          if (!browser.isSystemDefault) SelectableText(browser.path, style: small),
           // INFO: Said in words, not only by a colour (dev/design-principles.md §4).
           if (!browser.isSystemDefault && !browser.found) ...[
             const SizedBox(height: 4),
             Text(
-              '${browser.name} was not found there. Choose it again or pick another browser.',
+              '${browser.name} was not found. Projects open in your default browser until you pick another one.',
               style: TextStyle(color: WharfColors.of(context).failed, fontSize: 12.5),
             ),
+            SelectableText(browser.path, style: Theme.of(context).textTheme.bodySmall),
           ],
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _choose,
-                icon: const Icon(Icons.open_in_browser, size: 18),
-                label: const Text('Choose browser…'),
-              ),
-              if (!browser.isSystemDefault)
-                TextButton(onPressed: () => daemon.setBrowser(''), child: const Text('Use default browser')),
-            ],
-          ),
         ],
       ),
     );
@@ -481,7 +491,10 @@ class _UpdateCheck extends StatelessWidget {
               FilledButton.icon(
                 onPressed: busy ? null : () => _download(context),
                 icon: update.downloading
-                    ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox.square(
+                        dimension: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : const Icon(Icons.download, size: 16),
                 label: Text(update.downloading ? 'Downloading…' : 'Download…'),
               )

@@ -101,6 +101,7 @@ func (d *Daemon) Register(srv *ipc.Server) {
 	// renders its outcome without asking a second time.
 	for method, act := range map[string]func(context.Context) error{
 		ipc.MethodDetectWebservers: func(ctx context.Context) error { d.RefreshWebservers(ctx); return nil },
+		ipc.MethodDetectBrowsers:   d.DetectBrowsers,
 		ipc.MethodSetupSSL:         d.SetupSSL,
 		ipc.MethodPHPReleases:      d.CheckPHPReleases,
 		ipc.MethodStopAll:          d.StopAll,

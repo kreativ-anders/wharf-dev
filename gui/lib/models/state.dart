@@ -14,6 +14,7 @@ class WharfState {
     required this.busy,
     this.appearance = 'system',
     this.browser = Browser.systemDefault,
+    this.browsers = const [],
     this.version = '',
     this.configTemplates = const [],
     this.network = Network.empty,
@@ -32,6 +33,9 @@ class WharfState {
 
   /// The app every "Open" starts a project in (features/settings.feature).
   final Browser browser;
+
+  /// The installed browsers General offers, as the OS lists them.
+  final List<Browser> browsers;
 
   /// Where projects go by default, and the config folder — both of which the
   /// GUI offers to open (features/project-folders.feature).
@@ -78,6 +82,10 @@ class WharfState {
     version: json['version'] as String? ?? '',
     appearance: json['appearance'] as String? ?? 'system',
     browser: Browser.fromJson(json['browser'] as Map<String, dynamic>? ?? const {}),
+    browsers: [
+      for (final b in json['browsers'] as List<dynamic>? ?? const [])
+        Browser.fromJson(b as Map<String, dynamic>),
+    ],
     www: json['www'] as String? ?? '',
     config: json['config'] as String? ?? '',
     domain: json['domain'] as String? ?? 'localhost',
@@ -103,8 +111,9 @@ class WharfState {
 /// then open in the default (features/settings.feature, "A chosen browser that
 /// is gone falls back to the default").
 class Browser {
-  const Browser({this.path = '', this.found = false});
+  const Browser({this.name = '', this.path = '', this.found = false});
 
+  final String name;
   final String path;
   final bool found;
 
@@ -112,14 +121,11 @@ class Browser {
 
   bool get isSystemDefault => path.isEmpty;
 
-  /// What General calls the app: its file name without .app or .exe.
-  String get name {
-    final file = path.split(RegExp(r'[/\\]')).lastWhere((s) => s.isNotEmpty, orElse: () => path);
-    return file.replaceFirst(RegExp(r'\.(app|exe)$', caseSensitive: false), '');
-  }
-
-  factory Browser.fromJson(Map<String, dynamic> json) =>
-      Browser(path: json['path'] as String? ?? '', found: json['found'] as bool? ?? false);
+  factory Browser.fromJson(Map<String, dynamic> json) => Browser(
+    name: json['name'] as String? ?? '',
+    path: json['path'] as String? ?? '',
+    found: json['found'] as bool? ?? false,
+  );
 }
 
 /// What "Check for updates" last found; nothing until the user asks
