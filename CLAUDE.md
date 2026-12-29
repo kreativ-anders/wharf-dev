@@ -155,6 +155,7 @@ wharf/
 │   │   ├── wharfd/            the daemon binary
 │   │   └── wharfctl/          dev-only CLI client of a running daemon; not shipped
 │   └── internal/
+│       ├── browsers/          PLATFORM-SPECIFIC: the installed browsers, as the OS lists them
 │       ├── certs/             mkcert: pinned download, local CA trust, per-project certs
 │       ├── config/            wharf.json: load, atomic write, hand-edit repair
 │       ├── configtemplate/    config templates: the built-in rules (builtin/*.conf) and config/templates/
@@ -202,7 +203,7 @@ wharf/
     │   ├── main.dart          window, tray wiring, close-to-tray
     │   ├── daemon.dart        THE APP'S STATE — one snapshot from the daemon
     │   ├── daemon_launcher.dart  finds, starts and stops wharfd: one application
-    │   ├── folders.dart       opening folders and files, the folder picker, the tray's add
+    │   ├── folders.dart       opening folders and files, the folder and browser pickers, the tray's add; projects in the chosen browser
     │   ├── project_name.dart  the daemon's name rewrite, mirrored for the "Add project…" name field
     │   ├── theme.dart         Kirby-plain light/dark palette, status mark (shape + colour)
     │   ├── tray.dart          the tray menu (features/tray-actions.feature)
@@ -248,8 +249,9 @@ means changing the document that records it.
 - **One behaviour across Windows, macOS and Linux.** Prefer identical behaviour
   over the best per-platform solution. All platform branching lives in
   [`internal/elevate`](daemon/internal/elevate/) (elevation prompts),
-  [`internal/proctree`](daemon/internal/proctree/) (process group / job object) and
-  [`internal/shellpath`](daemon/internal/shellpath/) (shell startup files / user environment, link / `php.cmd`),
+  [`internal/proctree`](daemon/internal/proctree/) (process group / job object),
+  [`internal/shellpath`](daemon/internal/shellpath/) (shell startup files / user environment, link / `php.cmd`) and
+  [`internal/browsers`](daemon/internal/browsers/) (Launch Services / registry / desktop entries),
   plus one constant: the Windows `.exe` suffix. `make cross` proves it still builds
   everywhere.
 - **PHP only in v1.** Node, Go, Python, MySQL, PostgreSQL and Mailpit are

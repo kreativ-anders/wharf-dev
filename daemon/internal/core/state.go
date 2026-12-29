@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/kreativ-anders/wharf-dev/daemon/internal/browsers"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/certs"
 
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/config"
@@ -28,6 +29,10 @@ type State struct {
 	Version string `json:"version"`
 	// Appearance is "system", "light" or "dark".
 	Appearance string `json:"appearance"`
+	// Browser is the app projects open in (settings.feature).
+	Browser Browser `json:"browser"`
+	// Browsers are the installed ones General offers.
+	Browsers []browsers.Browser `json:"browsers"`
 	// WWW is the folder projects are put in by default, which the GUI offers
 	// to open (project-folders.feature, "Opening the www folder").
 	WWW          string    `json:"www"`
@@ -48,6 +53,16 @@ type State struct {
 	Network Network `json:"network"`
 	// Update is what "Check for updates" last found (settings.feature).
 	Update Update `json:"update"`
+}
+
+// Browser is the browser the user chose in General. Path is empty for
+// the system's default browser. Found is false once the app is gone, and the
+// GUI then opens the system's default instead (settings.feature, "A chosen
+// browser that is gone falls back to the default").
+type Browser struct {
+	Name  string `json:"name"`
+	Path  string `json:"path"`
+	Found bool   `json:"found"`
 }
 
 // Services is the global service state shown in Settings. Only Webserver and
@@ -199,6 +214,8 @@ func (d *Daemon) snapshot(cfg *config.Config) State {
 		Root:         d.root.Dir,
 		Version:      d.version,
 		Appearance:   appearance(cfg.Appearance),
+		Browser:      d.browserState(cfg.Browser),
+		Browsers:     d.installedBrowsers(),
 		WWW:          d.root.WWW(),
 		Config:       d.root.Config(),
 		Domain:       wruntime.Domain,

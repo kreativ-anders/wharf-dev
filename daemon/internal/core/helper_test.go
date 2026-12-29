@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kreativ-anders/wharf-dev/daemon/internal/browsers"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/certs"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/config"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/elevate"
@@ -232,8 +233,10 @@ func newHarness(t *testing.T, adjust ...func(*Options)) *harness {
 		Updates:    upd,
 		Version:    "1.1.0+3b2c1ff",
 		LANAddress: network.address,
-		Root:       root,
-		Store:      store,
+		// WARNING: Never the real one: it would list this machine's browsers.
+		Browsers: func(context.Context) ([]browsers.Browser, error) { return nil, nil },
+		Root:     root,
+		Store:    store,
 		// WARNING: Detection must see only what the test staged: no probing of the
 		// machine the suite happens to run on.
 		Detector: &php.Detector{

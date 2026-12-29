@@ -41,6 +41,7 @@ Linux letting the front door use ports 80 and 443 and installing Apache;
 | `internal/elevate` | **Platform-specific**: UAC / `security` and osascript / pkexec |
 | `internal/proctree` | **Platform-specific**: a service and its workers, stopped as one (process group / job object) |
 | `internal/shellpath` | **Platform-specific**: `bin/path`'s php, and `bin/path` on the user's PATH (shell startup files / user environment) |
+| `internal/browsers` | **Platform-specific**: the installed browsers, as the OS lists them (Launch Services / registry / desktop entries) |
 | `internal/supervisor` | Process lifecycle, port waiting, state transitions |
 | `internal/runtime` | Config → process specs; generates nginx/apache/php-fpm config |
 | `internal/project` | Folder-as-project discovery, name rewriting, config template detection |
@@ -56,7 +57,8 @@ The platform-specific surface is three files in `internal/elevate`
 (~50–100 lines each, three functions), two in `internal/proctree` (a process group
 on macOS/Linux, a job object on Windows), two in `internal/shellpath` (shell
 startup files and a link on macOS/Linux, the user environment and a `php.cmd`
-on Windows), plus two constants: the hosts-file path and the Windows `.exe`
+on Windows), one per OS in `internal/browsers` (which browsers are installed),
+plus two constants: the hosts-file path and the Windows `.exe`
 suffix. Everything else compiles unmodified for all six targets.
 
 ## Talking to the daemon
@@ -126,7 +128,7 @@ Each `@v1` scenario in `features/` has a test named after it:
 | `project-folders.feature` | `internal/core/project_folders_test.go`, `internal/project/detect_test.go` |
 | `webserver-install.feature` | `internal/core/webserver_install_test.go` |
 | `pretty-urls.feature` | `internal/core/pretty_urls_test.go` |
-| `settings.feature` | `internal/core/settings_test.go` |
+| `settings.feature` | `internal/core/settings_test.go`, `internal/browsers/browsers_test.go` |
 | `tray-actions.feature` | `internal/core/tray_actions_test.go` |
 
 They run against a daemon whose collaborators — processes, ports,

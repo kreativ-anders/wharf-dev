@@ -35,6 +35,32 @@ class _PhpSettingsDaemon extends Daemon {
       open(state.services.php.settings);
 }
 
+/// A fixture daemon that records each browser General chooses.
+class _BrowserDaemon extends Daemon {
+  _BrowserDaemon(String json) : super(root: '/tmp/wharf-test') {
+    state = WharfState.fromJson(jsonDecode(json) as Map<String, dynamic>);
+  }
+
+  final chosen = <String>[];
+
+  @override
+  Future<void> setBrowser(String path) async => chosen.add(path);
+
+  int detected = 0;
+
+  @override
+  Future<void> detectBrowsers() async => detected++;
+}
+
+/// Records each project address opened, with the browser it was opened in.
+List<(String, Browser)> captureBrowser() {
+  final opened = <(String, Browser)>[];
+  final previous = openInBrowser;
+  openInBrowser = (url, browser) async => opened.add((url, browser));
+  addTearDown(() => openInBrowser = previous);
+  return opened;
+}
+
 /// A fixture daemon whose "Start" takes until [done] completes, the way a
 /// daemon busy with something else answers late.
 class _SlowDaemon extends Daemon {
@@ -702,6 +728,99 @@ void main() {
     expect(find.text('Download…'), findsNothing);
     await tester.tap(find.text('Open release page'));
     expect(links, ['https://github.com/kreativ-anders/wharf-dev/releases/tag/v1.2.0']);
+  });
+
+  // features/settings.feature — "Choosing the browser projects open in"
+  // features/settings.feature — "The browser list comes from the operating
+  // system"
+  testWidgets('General offers the installed browsers, and every Open uses the picked one', (
+    tester,
+  ) async {
+    final previous = pickBrowser;
+    addTearDown(() => pickBrowser = previous);
+    pickBrowser = () async => '/opt/portable/browser';
+    const installed =
+        '"browsers": [{"name": "Firefox", "path": "/Applications/Firefox.app"},'
+        ' {"name": "Google Chrome", "path": "/Applications/Google Chrome.app"}]';
+    String withBrowser(String browser) => _twoProjects.replaceFirst(
+      '"version": "v0.1.0",',
+      '"version": "v0.1.0", $installed, "browser": $browser,',
+    );
+    Future<void> pick(String from, String to) async {
+      await tester.tap(find.text(from));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(to).last);
+      await tester.pumpAndSettle();
+    }
+
+    final daemon = _BrowserDaemon(withBrowser('{}'));
+    await showSettings(tester, daemon);
+    expect(daemon.detected, 1, reason: 'opening General asks the OS again');
+    await tester.tap(find.text('Default browser'));
+    await tester.pumpAndSettle();
+    for (final name in ['Default browser', 'Firefox', 'Google Chrome', 'Other…']) {
+      expect(find.text(name).hitTestable(), findsOneWidget, reason: name);
+    }
+    await tester.tap(find.text('Firefox').last);
+    await tester.pumpAndSettle();
+    expect(daemon.chosen, ['/Applications/Firefox.app']);
+    await pick('Default browser', 'Other…');
+    expect(daemon.chosen.last, '/opt/portable/browser');
+
+    // INFO: The daemon recorded it; the snapshot it publishes names it.
+    final chosen = _BrowserDaemon(
+      withBrowser('{"name": "Firefox", "path": "/Applications/Firefox.app", "found": true}'),
+    );
+    await showSettings(tester, chosen);
+    expect(find.textContaining('was not found'), findsNothing);
+    await pick('Firefox', 'Default browser');
+    expect(chosen.chosen, [''], reason: 'the default browser removes the key');
+
+    // INFO: One picked by hand is not in the OS's list and still shown.
+    await showSettings(
+      tester,
+      _BrowserDaemon(withBrowser('{"name": "browser", "path": "/opt/portable/browser", "found": true}')),
+    );
+    expect(find.text('browser'), findsOneWidget);
+
+    // INFO: And "Open" in the window, in a project's settings and in the tray
+    // opens the project in Firefox.
+    final opened = captureBrowser();
+    await tester.pumpWidget(wrap(ProjectsPage(daemon: chosen)));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Open http://my-kirby-site.localhost'));
+    await tester.tap(find.text('my-kirby-site'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('http://my-kirby-site.localhost').last);
+    TrayController(
+      chosen,
+      onOpenWindow: () {},
+      onAddProject: () async {},
+      onQuit: () async {},
+    ).onTrayMenuItemClick(MenuItem(key: 'open:my-kirby-site'));
+    await tester.pump();
+    expect(opened, hasLength(3));
+    for (final (url, browser) in opened) {
+      expect(url, 'http://my-kirby-site.localhost');
+      expect(browser.path, '/Applications/Firefox.app');
+    }
+  });
+
+  // features/settings.feature — "A chosen browser that is gone falls back to the
+  // default"
+  testWidgets('a chosen browser that is gone is named, and projects open in the default', (tester) async {
+    final gone = _twoProjects.replaceFirst(
+      '"version": "v0.1.0",',
+      '"version": "v0.1.0", "browser": {"name": "Firefox", "path": "/Applications/Firefox.app", "found": false},',
+    );
+    final daemon = fixture(gone);
+    await showSettings(tester, daemon);
+    expect(find.text('/Applications/Firefox.app'), findsOneWidget, reason: 'where it was expected');
+    expect(find.textContaining('Firefox was not found.'), findsOneWidget);
+    expect(find.textContaining('open in your default browser'), findsOneWidget);
+    // INFO: Then it opens in the system's default browser: what the opener does
+    // with an app that is not found.
+    expect(daemon.state.browser.found, isFalse);
   });
 
   // features/settings.feature — "General names the Wharf folder in use"

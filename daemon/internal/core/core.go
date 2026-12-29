@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/kreativ-anders/wharf-dev/daemon/internal/browsers"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/certs"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/config"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/elevate"
@@ -114,6 +115,11 @@ type Daemon struct {
 	linkTarget string
 	linkSynced bool
 
+	// findBrowsers asks the OS for the installed browsers, and browsers is
+	// what it last answered; nil until General is first opened.
+	findBrowsers browsers.Finder
+	browsers     atomic.Pointer[[]browsers.Browser]
+
 	// updates is what "Check for updates" last found (settings.feature).
 	updates updates
 
@@ -157,6 +163,9 @@ type Options struct {
 	// Updates looks up Wharf's newest release and downloads it. The default
 	// one asks GitHub; tests supply one that never touches the network.
 	Updates update.Source
+	// Browsers lists the installed browsers. The default asks the OS; tests
+	// supply one that sees only what they staged.
+	Browsers browsers.Finder
 	// LANAddress finds this machine's address on the local network. The
 	// default asks the OS; tests supply one, so the suite never depends on
 	// the network it runs on.
@@ -254,6 +263,10 @@ func New(opts Options) (*Daemon, error) {
 		version:      opts.Version,
 		shell:        shell,
 		noTerminal:   opts.NoTerminal,
+	}
+	d.findBrowsers = opts.Browsers
+	if d.findBrowsers == nil {
+		d.findBrowsers = browsers.System
 	}
 	d.updates.src = opts.Updates
 	if d.updates.src == nil {
@@ -368,6 +381,87 @@ func (d *Daemon) SetAppearance(mode string) error {
 	}
 	d.publish()
 	return nil
+}
+
+// SetBrowser records the app projects open in, or with an empty path goes
+// back to the system's default browser by removing the key
+// (settings.feature, "Choosing the browser projects open in"). Starting it is
+// the GUI's, like opening a folder; the daemon only records it and says
+// whether it is there.
+func (d *Daemon) SetBrowser(path string) error {
+	path = strings.TrimSpace(path)
+	if path != "" {
+		path = filepath.Clean(path)
+		if !browserFound(path) {
+			return invalid("%s is not a browser Wharf can start. Choose the browser itself, such as Firefox.app, firefox.exe or /usr/bin/firefox", path)
+		}
+	}
+	_, err := d.store.Update(func(c *config.Config) error {
+		c.Browser = path
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	d.publish()
+	return nil
+}
+
+// DetectBrowsers asks the OS which browsers are installed (settings.feature,
+// "The browser list comes from the operating system"). It runs when General is
+// opened, so a browser installed meanwhile is offered. When the OS does not
+// answer, the last known ones stay.
+func (d *Daemon) DetectBrowsers(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	found, err := d.findBrowsers(ctx)
+	if err != nil {
+		d.log.Warn("could not list the installed browsers", "err", err)
+		return nil
+	}
+	d.browsers.Store(&found)
+	d.publish()
+	return nil
+}
+
+// browserState is the chosen browser, named as the OS names it when it is one
+// of the installed ones, and otherwise after its file.
+func (d *Daemon) browserState(path string) Browser {
+	if path == "" {
+		return Browser{}
+	}
+	b := Browser{Path: path, Found: browserFound(path)}
+	for _, known := range d.installedBrowsers() {
+		if known.Path == path {
+			b.Name = known.Name
+			return b
+		}
+	}
+	b.Name = filepath.Base(path)
+	for _, ext := range []string{".app", ".exe", ".desktop"} {
+		b.Name = strings.TrimSuffix(b.Name, ext)
+	}
+	return b
+}
+
+func (d *Daemon) installedBrowsers() []browsers.Browser {
+	if found := d.browsers.Load(); found != nil {
+		return *found
+	}
+	return []browsers.Browser{}
+}
+
+// browserFound reports whether path is still an app: a macOS .app bundle,
+// which is a folder, or a file anywhere else.
+func browserFound(path string) bool {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false
+	}
+	if info.IsDir() {
+		return strings.EqualFold(filepath.Ext(path), ".app")
+	}
+	return info.Mode().IsRegular()
 }
 
 // OnState registers the callback that receives every new snapshot.

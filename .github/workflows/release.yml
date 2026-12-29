@@ -133,11 +133,11 @@ jobs:
           echo "VERSION=$v" >> "$GITHUB_ENV"
           echo "ASSET_VERSION=${v//+/-}" >> "$GITHUB_ENV"
 
-      # INFO: The gate runs on Linux, so the token file's Windows access list is
-      # only ever tested here.
+      # INFO: The gate runs on Linux, so the token file's Windows access list
+      # and the registry's list of browsers are only ever tested here.
       - name: Windows-only daemon tests
         if: matrix.platform == 'windows'
-        run: cd daemon && go test -v ./internal/ipc
+        run: cd daemon && go test -v ./internal/ipc ./internal/browsers
 
       - name: Linux build tools
         if: matrix.platform == 'linux'

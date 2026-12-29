@@ -492,6 +492,22 @@ them surviving a restart:
 - `projects[].hosts_entry` — *removed.* It recorded a hosts line from the
   `<name>.wharf` days; an old file loses the key on its next write.
 - `appearance` — `"light"` or `"dark"`; absent means follow the system.
+- `browser` — the browser every "Open" starts a project in: a macOS `.app`,
+  opened with `open -a`; a Linux `.desktop` file, started with `gio launch`;
+  or any other app file, which is run with the address. Absent means the
+  system's default browser (`features/settings.feature`). The GUI starts it,
+  as it opens folders; the daemon records it and says in the snapshot whether
+  it is still there.
+
+  `internal/browsers`, the fourth platform-specific surface, asks the OS which
+  browsers are installed: Launch Services through `osascript` on macOS (apps
+  that open both `https` addresses and HTML files), the registry's
+  `StartMenuInternet` on Windows, desktop entries of the category `WebBrowser`
+  on Linux. Wharf keeps no list of browser names, neither to add nor to leave
+  out, so a new browser needs no Wharf update. The price is that a tool which
+  registers as a browser is offered as one (Hammerspoon on macOS). *Changed*:
+  the first version had only a file picker for that reason, which offered
+  every app on the machine; the picker is now "Other…".
 - `projects[].path` — appears only for a project whose folder is not in
   `www/`: the folder is added where it is (`features/project-folders.feature`).
 - `services.php.paths` — appears only when the tool adopted a PHP already
