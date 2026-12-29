@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.pirsch.io; connect-src 'self' https://api.pirsch.io; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>MySQL and MariaDB for local PHP projects | Wharf</title>
+  <meta name="description" content="Connect a local WordPress, Laravel, Craft CMS or Drupal project to MySQL or MariaDB: install it, create a database, and fix “No such file or directory”.">
+  <link rel="canonical" href="https://getwharf.dev/databases.html">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Wharf">
+  <meta property="og:title" content="MySQL and MariaDB for local PHP projects | Wharf">
+  <meta property="og:description" content="Connect a local WordPress, Laravel, Craft CMS or Drupal project to MySQL or MariaDB: install it, create a database, and fix “No such file or directory”.">
+  <meta property="og:url" content="https://getwharf.dev/databases.html">
+  <meta property="og:image" content="https://getwharf.dev/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Wharf mark, a pier standing in a wave, beside the words: Local PHP development. Just files and folders.">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+  <script defer src="https://api.pirsch.io/pa.js"
+    id="pianjs"
+    data-code="ZofmomDudXybFGlh8XVY09NWh9as10iU"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": "https://getwharf.dev/databases.html",
+        "url": "https://getwharf.dev/databases.html",
+        "headline": "MySQL and MariaDB for local PHP projects.",
+        "description": "Connect a local WordPress, Laravel, Craft CMS or Drupal project to MySQL or MariaDB: install it, create a database, and fix “No such file or directory”.",
+        "inLanguage": "en",
+        "dateModified": "2026-12-29",
+        "image": "https://getwharf.dev/og.png",
+        "author": {
+          "@type": "Organization",
+          "@id": "https://getwharf.dev/#org",
+          "name": "kreativ-anders",
+          "url": "https://kreativ-anders.de/"
+        },
+        "isPartOf": {
+          "@type": "WebSite",
+          "@id": "https://getwharf.dev/#website",
+          "name": "Wharf",
+          "url": "https://getwharf.dev/"
+        },
+        "about": {
+          "@id": "https://getwharf.dev/#app"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Wharf",
+            "item": "https://getwharf.dev/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Databases",
+            "item": "https://getwharf.dev/databases.html"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site wrap">
+    <a class="brand" href="./" aria-label="Wharf, home">
+      <svg class="pier" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M0 10h100v15H0zM16 10h15v52H16zM69 10h15v52H69zM0 72.5L5 74.66 10 76.61 15 78.16 20 79.16 25 79.5 30 79.16 35 78.16 40 76.61 45 74.66 50 72.5 55 70.34 60 68.39 65 66.84 70 65.84 75 65.5 80 65.84 85 66.84 90 68.39 95 70.34 100 72.5V87.5L95 85.34 90 83.39 85 81.84 80 80.84 75 80.5 70 80.84 65 81.84 60 83.39 55 85.34 50 87.5 45 89.66 40 91.61 35 93.16 30 94.16 25 94.5 20 94.16 15 93.16 10 91.61 5 89.66 0 87.5z"/></svg>
+      Wharf
+    </a>
+    <nav aria-label="Main">
+      <a href="./#features">Features</a>
+      <a href="compare.html">Compare</a>
+      <a href="./#download">Download</a>
+      <a href="./#faq">FAQ</a>
+      <a href="https://github.com/kreativ-anders/wharf-dev">GitHub</a>
+    </nav>
+    <div class="theme" role="group" aria-label="Colour theme" hidden>
+      <button type="button" value="light" aria-pressed="true" title="Light"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg><span class="sr-only">Light</span></button>
+      <button type="button" value="dark" aria-pressed="false" title="Dark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span class="sr-only">Dark</span></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head wrap" aria-labelledby="page-title">
+      <h1 id="page-title">MySQL and MariaDB for local PHP projects.</h1>
+      <p class="lede">Wharf runs PHP and the webserver, and your projects use the
+      database you install beside it. That takes one installation, three lines of
+      SQL and the right host name.</p>
+      <p class="cta">
+        <a class="button" href="https://github.com/kreativ-anders/wharf-dev/releases/latest" data-pirsch-event="Download" data-pirsch-meta-place="databases-top">Download Wharf</a>
+        <span class="dim">Free, for macOS, Windows and Linux</span>
+      </p>
+    </section>
+
+    <section class="wrap split" aria-labelledby="install-title">
+      <h2 id="install-title">Install a database once</h2>
+      <div>
+        <p>One server is enough for all your projects. If MySQL or MariaDB
+        already runs on your computer, skip this step.</p>
+        <ul class="list">
+          <li><h3>macOS</h3><p>With Homebrew: <code>brew install mariadb</code>,
+          then <code>brew services start mariadb</code>.</p></li>
+          <li><h3>Windows</h3><p>The installer from
+          <a href="https://mariadb.org/download/">mariadb.org</a>. It sets up a
+          service that starts with Windows.</p></li>
+          <li><h3>Linux</h3><p>Your distribution’s package, on Debian and Ubuntu
+          <code>sudo apt install mariadb-server</code>.</p></li>
+          <li><h3>XAMPP or MAMP</h3><p>Their database works too: XAMPP’s on
+          port 3306, MAMP’s on 8889. Leave XAMPP’s Apache off, because it uses
+          the same ports as Wharf, 80 and 443.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="create-title">
+      <div class="wrap split">
+        <h2 id="create-title">Create a database for the project</h2>
+        <div>
+          <p>Open the database’s own prompt as its administrator
+          (<code>sudo mariadb</code> on Linux, <code>mariadb</code> with
+          Homebrew) and give the project a database and a user:</p>
+<pre class="code" tabindex="0">CREATE DATABASE my_site;
+CREATE USER 'my_site'@'127.0.0.1' IDENTIFIED BY 'secret';
+GRANT ALL ON my_site.* TO 'my_site'@'127.0.0.1';</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="host" class="wrap split" aria-labelledby="host-title">
+      <h2 id="host-title">Connect to 127.0.0.1, not localhost</h2>
+      <div>
+        <p>On macOS and Linux, PHP reads <code>localhost</code> as “use the
+        socket file”, and looks for it in one fixed place. That works
+        only if the database keeps its file there. On Debian and Ubuntu it is
+        somewhere else. With <code>127.0.0.1</code> PHP connects
+        over the network port and needs no file.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col">Project</th><th scope="col">Where</th><th scope="col">Setting</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">WordPress</th><td><code>wp-config.php</code></td><td><code>define('DB_HOST', '127.0.0.1');</code></td></tr>
+              <tr><th scope="row">Laravel</th><td><code>.env</code></td><td><code>DB_HOST=127.0.0.1</code></td></tr>
+              <tr><th scope="row">Craft CMS</th><td><code>.env</code></td><td><code>CRAFT_DB_SERVER=127.0.0.1</code></td></tr>
+              <tr><th scope="row">Drupal</th><td><code>settings.php</code></td><td><code>'host' =&gt; '127.0.0.1'</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Kirby keeps its content in files, so a Kirby site needs none of
+        this.</p>
+      </div>
+    </section>
+
+    <section id="errors" class="band" aria-labelledby="errors-title">
+      <div class="wrap split">
+        <h2 id="errors-title">When it does not connect</h2>
+        <ul class="list">
+          <li><h3>No such file or directory</h3><p>PHP looked for a socket file.
+          Change the host from <code>localhost</code> to
+          <code>127.0.0.1</code>.</p></li>
+          <li><h3>Connection refused</h3><p>Nothing answers on that port. Start
+          the database, or correct the port: MAMP uses 8889.</p></li>
+          <li><h3>Access denied</h3><p>The database answered and turned the user
+          down. Check the name and password, and that the user was created for
+          <code>127.0.0.1</code>.</p></li>
+          <li><h3>Could not find driver</h3><p>This PHP was built without the
+          driver for your database. See the next section.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="drivers" class="wrap split" aria-labelledby="drivers-title">
+      <h2 id="drivers-title">SQLite and PostgreSQL</h2>
+      <div>
+        <p>SQLite works with the PHP that Wharf downloads, on every system. A new
+        Laravel project starts with SQLite and needs no database server.</p>
+        <p>PostgreSQL works on Linux. On macOS it depends on the PHP version:
+        with older ones, a connection through PDO hangs until PHP gives up. If
+        that happens, choose a newer PHP for the project. On
+        Windows the PostgreSQL driver is not switched on.</p>
+        <p>One catch on macOS and Linux: both drivers come from the Swoole
+        extension, so PHP does not list <code>pdo_sqlite</code> or
+        <code>pdo_pgsql</code>. Composer refuses a package that requires one of
+        them by name, and PHP’s newer <code>Pdo\Sqlite</code> class is missing.
+        For such a project, install a PHP that has the extension, for example
+        with <code>brew install php</code> or your distribution’s PHP with its
+        SQLite or PostgreSQL package. Then open Settings, PHP and choose
+        “Re-scan”. <a href="php-versions.html">How Wharf handles several PHP
+        versions</a>.</p>
+        <p>We tested this in December 2026 on a Mac with Apple silicon and on
+        Linux.</p>
+        <p>A database that Wharf installs and starts itself is on the roadmap.
+        If you need one in the package today, the
+        <a href="compare.html">comparison</a> lists the tools that have it.</p>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="get-title">
+      <div class="wrap">
+        <h2 id="get-title">Try it with one project</h2>
+        <p class="intro">Wharf is free and open source, for macOS, Windows and
+        Linux. Your project folder stays where it is, and Wharf writes nothing
+        into it.</p>
+        <p class="cta">
+          <a class="button" href="https://github.com/kreativ-anders/wharf-dev/releases/latest" data-pirsch-event="Download" data-pirsch-meta-place="databases">Download Wharf</a>
+          <a class="more" href="./#how">See how it works</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site wrap">
+    <svg class="pier" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M0 10h100v15H0zM16 10h15v52H16zM69 10h15v52H69zM0 72.5L5 74.66 10 76.61 15 78.16 20 79.16 25 79.5 30 79.16 35 78.16 40 76.61 45 74.66 50 72.5 55 70.34 60 68.39 65 66.84 70 65.84 75 65.5 80 65.84 85 66.84 90 68.39 95 70.34 100 72.5V87.5L95 85.34 90 83.39 85 81.84 80 80.84 75 80.5 70 80.84 65 81.84 60 83.39 55 85.34 50 87.5 45 89.66 40 91.61 35 93.16 30 94.16 25 94.5 20 94.16 15 93.16 10 91.61 5 89.66 0 87.5z"/></svg>
+    <p>Wharf is open source under the MIT licence.
+    <a href="https://github.com/kreativ-anders/wharf-dev">Source on GitHub</a></p>
+    <p class="legal-links"><a href="compare.html">Compare</a> <a href="databases.html" aria-current="page">Databases</a> <a href="localhost.html">.localhost</a> <a href="php-versions.html">PHP versions</a> <a href="imprint.html">Imprint</a> <a href="privacy.html">Privacy</a></p>
+  </footer>
+</body>
+</html>

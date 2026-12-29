@@ -2,14 +2,26 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://getwharf.dev/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://getwharf.dev/privacy.html</loc>
     <lastmod>2026-12-28</lastmod>
   </url>
   <url>
-    <loc>https://getwharf.dev/imprint.html</loc>
+    <loc>https://getwharf.dev/compare.html</loc>
     <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
+    <loc>https://getwharf.dev/databases.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://getwharf.dev/localhost.html</loc>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
+    <loc>https://getwharf.dev/php-versions.html</loc>
+    <lastmod>2026-12-29</lastmod>
   </url>
 </urlset>

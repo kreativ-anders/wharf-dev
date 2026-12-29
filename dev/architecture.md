@@ -322,10 +322,16 @@ PostgreSQL and SQLite clients, and the rest of PHP's usual extensions.
 
 These are missing and come up in everyday PHP work:
 
-- `pdo_sqlite` and `pdo_pgsql`. PDO comes only with `pdo_mysql`, so code
-  that opens SQLite or PostgreSQL through PDO fails. `sqlite3` and `pgsql`
-  are there, but they are different APIs. "common" had both, so this is
-  what switching to "bulk" cost.
+- `pdo_sqlite` and `pdo_pgsql` as extensions. "common" had both. In "bulk",
+  Swoole registers PDO drivers named `sqlite` and `pgsql` instead, in the CLI
+  and in php-fpm. Tested on 2026-12-28 with Swoole 6.2.0:
+  - `sqlite:` works on macOS arm64 (8.2 to 8.5) and Linux x64 (8.4, 8.5). A
+    new Laravel project migrates and passes its tests.
+  - `pgsql:` works on Linux x64 (8.4, 8.5) and on macOS arm64 with 8.5. On
+    macOS arm64 with 8.2, 8.3 and 8.4 the connection hangs until PHP's time
+    limit; `pg_connect()` works there. The cause is not known.
+  - `extension_loaded('pdo_sqlite')` is false, so Composer refuses a package
+    that requires `ext-pdo_sqlite`, and the class `Pdo\Sqlite` is missing.
 - `xdebug`, for step debugging and coverage.
 - `memcached`.
 - `ldap` and `gettext`.
