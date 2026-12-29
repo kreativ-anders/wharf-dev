@@ -59,6 +59,21 @@ func TestUseInTerminalIsOnFromTheFirstStart(t *testing.T) {
 	if off.d.Config().Services.PHP.Terminal {
 		t.Fatal("a test folder recorded the switch as on")
 	}
+
+	// INFO: Nor does one whose config has it on from an earlier start.
+	before := len(h.shell.Calls())
+	opts := h.opts
+	store, err := config.Load(h.root.ConfigFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts.Store, opts.NoTerminal = store, true
+	if _, err := New(opts); err != nil {
+		t.Fatal(err)
+	}
+	if calls := h.shell.Calls()[before:]; len(calls) != 0 {
+		t.Fatalf("a test folder with the switch on changed the PATH: %v", calls)
+	}
 }
 
 // features/php-terminal.feature — "The global default PHP is kept in one folder"
@@ -163,7 +178,7 @@ func TestStartingAgainPutsBinPathOnPathOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts.Store = store
+	opts.Store, opts.NoTerminal = store, false
 	again, err := New(opts)
 	if err != nil {
 		t.Fatal(err)

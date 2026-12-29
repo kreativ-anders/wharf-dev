@@ -148,7 +148,8 @@ type Options struct {
 	// user's shell startup files, or the user environment on Windows; tests
 	// supply one that remembers instead.
 	ShellPath shellpath.Registrar
-	// NoTerminal leaves "Use in terminal" off at a first start. A Wharf folder
+	// NoTerminal leaves "Use in terminal" off at a first start, and the PATH
+	// alone at every start. A Wharf folder
 	// made only for a test run sets it: switched on, it would take the
 	// terminal PATH from the user's real Wharf folder (php-terminal.feature,
 	// "Use in terminal is on from the first start").
@@ -302,7 +303,10 @@ func New(opts Options) (*Daemon, error) {
 	} else {
 		d.RefreshPHP(context.Background())
 	}
-	d.applyTerminal(store.Get().Services.PHP.Terminal, false)
+	// INFO: A test folder may have "terminal" on from before the option was given.
+	if !d.noTerminal {
+		d.applyTerminal(store.Get().Services.PHP.Terminal, false)
+	}
 	d.publish()
 	return d, nil
 }
