@@ -3,6 +3,13 @@
 Written by the release workflow, never by hand: each release adds the commit
 subjects since the one before it, newest first (dev/releasing.md).
 
+## v1.4.0 - 2026-12-29
+
+- ✨ Open projects in a browser of your choice (#12) (7c67d4e)
+- 🔍 Compare Wharf with XAMPP, MAMP, Herd, Valet, Laragon and DDEV (#52) (68399aa)
+- ✨ Offer new PHP versions without a Wharf update (#54) (890657f)
+- 👷 Run the tests on every pull request (#51) (ace91dc)
+
 ## v1.3.0 - 2026-12-28
 
 - 💄 Put the download first on the landing page (#48) (65846de)
