@@ -3,6 +3,11 @@
 Written by the release workflow, never by hand: each release adds the commit
 subjects since the one before it, newest first (dev/releasing.md).
 
+## v1.4.1 - 2026-12-31
+
+- 🩹 Name the version while an update downloads, and show its progress (#56) (05ca6b2)
+- 🩹 Keep test runs out of the terminal's PATH (#55) (135a54e)
+
 ## v1.4.0 - 2026-12-29
 
 - ✨ Open projects in a browser of your choice (#12) (7c67d4e)
