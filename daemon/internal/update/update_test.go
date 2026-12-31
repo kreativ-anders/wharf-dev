@@ -161,9 +161,14 @@ func TestDownloadSavesAFileThatMatches(t *testing.T) {
 	}
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "Wharf-1.2.0-mac.dmg")
+	var percent []int
 
-	if err := src.Download(context.Background(), rel, "Wharf-1.2.0-mac.dmg", dest); err != nil {
+	if err := src.Download(context.Background(), rel, "Wharf-1.2.0-mac.dmg", dest, func(p int) { percent = append(percent, p) }); err != nil {
 		t.Fatal(err)
+	}
+	// INFO: And meanwhile a window … shows how much has arrived
+	if len(percent) == 0 || percent[len(percent)-1] != 100 {
+		t.Errorf("progress = %v, want it to end at 100", percent)
 	}
 	if b, err := os.ReadFile(dest); err != nil || string(b) != "the new app" {
 		t.Fatalf("saved %q, %v", b, err)
@@ -184,7 +189,7 @@ func TestDownloadKeepsNothingThatDoesNotMatch(t *testing.T) {
 	}
 	dir := t.TempDir()
 
-	err = src.Download(context.Background(), rel, "Wharf-1.2.0-mac.dmg", filepath.Join(dir, "Wharf.dmg"))
+	err = src.Download(context.Background(), rel, "Wharf-1.2.0-mac.dmg", filepath.Join(dir, "Wharf.dmg"), nil)
 	if !errors.Is(err, download.ErrChecksum) {
 		t.Fatalf("err = %v, want a checksum mismatch", err)
 	}
@@ -204,7 +209,7 @@ func TestNothingUncheckedIsDownloaded(t *testing.T) {
 		if got := FileFor(rel, "darwin", "arm64"); got != "" {
 			t.Errorf("FileFor = %q, want none without SHA256SUMS", got)
 		}
-		err := src.Download(context.Background(), rel, "Wharf-1.2.0-mac.dmg", filepath.Join(t.TempDir(), "x"))
+		err := src.Download(context.Background(), rel, "Wharf-1.2.0-mac.dmg", filepath.Join(t.TempDir(), "x"), nil)
 		if !errors.Is(err, ErrUnchecked) || f.served["/files/Wharf-1.2.0-mac.dmg"] != 0 {
 			t.Errorf("err = %v, fetched %d times; want ErrUnchecked and no fetch", err, f.served["/files/Wharf-1.2.0-mac.dmg"])
 		}
@@ -215,7 +220,7 @@ func TestNothingUncheckedIsDownloaded(t *testing.T) {
 		f.files["Wharf-1.2.0-mac.dmg"] = []byte("dmg")
 		src := f.source()
 		rel, _ := src.Latest(context.Background())
-		err := src.Download(context.Background(), rel, "Wharf-1.2.0-mac.dmg", filepath.Join(t.TempDir(), "x"))
+		err := src.Download(context.Background(), rel, "Wharf-1.2.0-mac.dmg", filepath.Join(t.TempDir(), "x"), nil)
 		if !errors.Is(err, ErrUnchecked) || f.served["/files/Wharf-1.2.0-mac.dmg"] != 0 {
 			t.Errorf("err = %v, want ErrUnchecked and no fetch", err)
 		}
@@ -254,6 +259,20 @@ func TestFileForPicksThisSystemsFile(t *testing.T) {
 	} {
 		if got := FileFor(rel, c.goos, c.goarch); got != c.want {
 			t.Errorf("FileFor(%s/%s) = %q, want %q", c.goos, c.goarch, got, c.want)
+		}
+	}
+}
+
+// features/settings.feature — "Downloading an update"
+func TestSaveNameCarriesTheVersion(t *testing.T) {
+	for file, want := range map[string]string{
+		"Wharf-mac.dmg":               "Wharf-1.2.0-mac.dmg",
+		"Wharf-linux-x64.AppImage":    "Wharf-1.2.0-linux-x64.AppImage",
+		"Wharf-windows-x64-setup.exe": "Wharf-1.2.0-windows-x64-setup.exe",
+		"Wharf-1.2.0-mac.dmg":         "Wharf-1.2.0-mac.dmg",
+	} {
+		if got := SaveName(file, "1.2.0"); got != want {
+			t.Errorf("SaveName(%q) = %q, want %q", file, got, want)
 		}
 	}
 }

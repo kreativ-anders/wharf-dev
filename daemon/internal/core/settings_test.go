@@ -563,7 +563,8 @@ func (h *harness) release(version string) string {
 	if suffix == "" {
 		h.t.Skipf("the release workflow builds no file for %s/%s", goruntime.GOOS, goruntime.GOARCH)
 	}
-	file := "Wharf-" + version + suffix
+	// INFO: Released files carry no version (dev/releasing.md §5).
+	file := "Wharf" + suffix
 	h.upd.latest = update.Release{
 		Version: version,
 		Page:    "https://github.com/kreativ-anders/wharf-dev/releases/tag/v" + version,
@@ -667,8 +668,14 @@ func TestDownloadingAnUpdate(t *testing.T) {
 		t.Errorf("err = %v for a relative path, want it refused", err)
 	}
 
+	// INFO: Then a save dialog proposes the release's file name with its version in it
+	if st := h.d.State().Update; !strings.HasPrefix(st.SaveAs, "Wharf-1.2.0-") {
+		t.Errorf("save as = %q, want the version in it", st.SaveAs)
+	}
+
 	var during Update
 	h.upd.download = func(dest string) error {
+		h.upd.progress(42)
 		during = h.d.State().Update
 		return os.WriteFile(dest, []byte("the new app"), 0o644)
 	}
@@ -677,6 +684,9 @@ func TestDownloadingAnUpdate(t *testing.T) {
 	}
 	if !during.Downloading || h.d.State().Update.Downloading {
 		t.Errorf("downloading during = %v, after = %v; want true, then false", during.Downloading, h.d.State().Update.Downloading)
+	}
+	if during.Progress != 42 || h.d.State().Update.Progress != 0 {
+		t.Errorf("progress during = %d, after = %d; want 42, then 0", during.Progress, h.d.State().Update.Progress)
 	}
 	if b, err := os.ReadFile(dest); err != nil || string(b) != "the new app" {
 		t.Fatalf("saved %q, %v", b, err)

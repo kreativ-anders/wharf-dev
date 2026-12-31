@@ -80,12 +80,17 @@ Feature: Global settings
   Scenario: Downloading an update
     Given the check found a newer release with a file for this system
     When the user presses "Download…"
-    Then a save dialog proposes the release's file name: "-mac.dmg", "-linux-x64.AppImage" or "-windows-x64-setup.exe"
+    Then a save dialog proposes the release's file name with its version in it, such as "Wharf-1.2.0-mac.dmg"
+    And its ending is this system's: "-mac.dmg", "-linux-x64.AppImage" or "-windows-x64-setup.exe"
     And the daemon downloads it beside the chosen place, and checks it against the release's SHA256SUMS
+    And meanwhile a window names the version and shows how much has arrived, as far as GitHub gives the size
+    And hiding that window leaves the download running
     And only a file that matches is moved to the chosen place
-    And a window says it was downloaded and checked, to quit Wharf before installing it, and how
+    And a window names the version, says it was downloaded and checked, to quit Wharf before installing it, and how
     And "Show in folder" opens the folder it was saved in
     And Wharf never runs or installs what it downloaded
+    # The released files carry no version, so that a link to the newest one
+    # keeps working (dev/releasing.md §5); the saved one says what it is.
     # The suffixes are the release workflow's (dev/releasing.md §3); renaming
     # one there without here leaves that system with no download.
 

@@ -85,18 +85,25 @@ class _UpdateDaemon extends Daemon {
   var checks = 0;
   final saved = <String>[];
 
+  /// Holds the download open until completed; null answers at once.
+  Completer<bool>? held;
+
   @override
   Future<void> checkForUpdates() async {
     checks++;
+    publish(found);
+  }
+
+  void publish(Map<String, dynamic> update) {
     final json = jsonDecode(_twoProjects) as Map<String, dynamic>;
-    state = WharfState.fromJson({...json, 'update': found});
+    state = WharfState.fromJson({...json, 'update': update});
     notifyListeners();
   }
 
   @override
   Future<bool> downloadUpdate(String path) async {
     saved.add(path);
-    return true;
+    return held?.future ?? true;
   }
 }
 
@@ -690,7 +697,8 @@ void main() {
       'checked': true,
       'latest': '1.2.0',
       'newer': true,
-      'file': 'Wharf-1.2.0-mac.dmg',
+      'file': 'Wharf-mac.dmg',
+      'save_as': 'Wharf-1.2.0-mac.dmg',
     });
     await showSettings(tester, daemon);
     await tester.tap(find.text('Check for updates'));
@@ -700,12 +708,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(proposed, ['Wharf-1.2.0-mac.dmg']);
     expect(daemon.saved, ['/Users/x/Downloads/Wharf-1.2.0-mac.dmg']);
-    expect(find.text('Update downloaded and checked'), findsOneWidget);
+    expect(find.text('Wharf 1.2.0 downloaded and checked'), findsOneWidget);
     expect(find.textContaining('Quit Wharf before installing it'), findsOneWidget);
 
     await tester.tap(find.text('Show in folder'));
     await tester.pumpAndSettle();
     expect(opened, ['/Users/x/Downloads']);
+  });
+
+  // features/settings.feature — "Downloading an update"
+  testWidgets('a download names its version and how much has arrived', (tester) async {
+    final previous = pickSaveLocation;
+    addTearDown(() => pickSaveLocation = previous);
+    pickSaveLocation = (name) async => '/Users/x/Downloads/$name';
+    final found = {
+      'checked': true,
+      'latest': '1.2.0',
+      'newer': true,
+      'file': 'Wharf-mac.dmg',
+      'save_as': 'Wharf-1.2.0-mac.dmg',
+    };
+    double? bar() => tester
+        .widget<LinearProgressIndicator>(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(LinearProgressIndicator),
+          ),
+        )
+        .value;
+    Future<_UpdateDaemon> download() async {
+      final daemon = _UpdateDaemon(_twoProjects, found)..held = Completer<bool>();
+      await showSettings(tester, daemon);
+      await tester.tap(find.text('Check for updates'));
+      await tester.pump();
+      await tester.tap(find.text('Download…'));
+      daemon.publish({...found, 'downloading': true});
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      return daemon;
+    }
+
+    var daemon = await download();
+    expect(find.text('Downloading Wharf 1.2.0'), findsOneWidget);
+    expect(find.text('Wharf-1.2.0-mac.dmg'), findsOneWidget);
+    expect(bar(), isNull, reason: 'no size known yet, so none is invented');
+
+    daemon.publish({...found, 'downloading': true, 'progress': 42});
+    await tester.pump();
+    expect(bar(), 0.42);
+    expect(find.text('42 %'), findsOneWidget);
+
+    // INFO: And hiding that window leaves the download running
+    await tester.tap(find.text('Hide'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Downloading… 42 %'), findsOneWidget);
+    daemon.publish(found);
+    daemon.held!.complete(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Wharf 1.2.0 downloaded and checked'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    // INFO: A failed download closes the window; the daemon's notice says why.
+    daemon = await download();
+    daemon.publish(found);
+    daemon.held!.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Download…'), findsOneWidget);
   });
 
   // features/settings.feature — "A release without a checked file for this

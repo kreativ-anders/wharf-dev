@@ -67,7 +67,8 @@ type Release struct {
 // real one; tests supply one that never touches the network.
 type Source interface {
 	Latest(ctx context.Context) (Release, error)
-	Download(ctx context.Context, rel Release, name, dest string) error
+	// Download calls progress, when set, with each new whole percent.
+	Download(ctx context.Context, rel Release, name, dest string, progress func(percent int)) error
 }
 
 // GitHub is the public releases API.
@@ -122,7 +123,7 @@ func (g GitHub) Latest(ctx context.Context) (Release, error) {
 // the release's SHA256SUMS. It is downloaded beside dest and moved into
 // place, so dest never holds a file that did not match
 // (settings.feature, "A download that does not match is not kept").
-func (g GitHub) Download(ctx context.Context, rel Release, name, dest string) error {
+func (g GitHub) Download(ctx context.Context, rel Release, name, dest string, progress func(percent int)) error {
 	fileURL, sumsURL := rel.Files[name], rel.Files[Checksums]
 	if fileURL == "" || sumsURL == "" || !g.trusted(fileURL) || !g.trusted(sumsURL) {
 		return ErrUnchecked
@@ -136,7 +137,7 @@ func (g GitHub) Download(ctx context.Context, rel Release, name, dest string) er
 		return ErrUnchecked
 	}
 	staged := filepath.Join(filepath.Dir(dest), "."+filepath.Base(dest)+".download")
-	if _, err := download.File(ctx, g.Client, fileURL, staged, want); err != nil {
+	if _, err := download.FileProgress(ctx, g.Client, fileURL, staged, want, progress); err != nil {
 		os.Remove(staged)
 		if errors.Is(err, download.ErrUnreachable) {
 			return fmt.Errorf("%w (%v)", ErrFetch, err)
@@ -237,6 +238,15 @@ func FileFor(rel Release, goos, goarch string) string {
 		}
 	}
 	return ""
+}
+
+// SaveName is the name a release's file is saved under: with the version in
+// it, which released files leave out (dev/releasing.md §5).
+func SaveName(file, version string) string {
+	if strings.Contains(file, version) {
+		return file
+	}
+	return "Wharf-" + version + strings.TrimPrefix(file, "Wharf")
 }
 
 // ParseChecksums reads a SHA256SUMS file into file name → lower-case hex.

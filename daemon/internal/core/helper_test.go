@@ -59,6 +59,8 @@ type fakeUpdates struct {
 	latest   update.Release
 	err      error
 	download func(dest string) error
+	// progress is what the running download reports to.
+	progress func(percent int)
 	calls    int
 }
 
@@ -69,7 +71,8 @@ func (f *fakeUpdates) Latest(context.Context) (update.Release, error) {
 	return f.latest, f.err
 }
 
-func (f *fakeUpdates) Download(_ context.Context, _ update.Release, _, dest string) error {
+func (f *fakeUpdates) Download(_ context.Context, _ update.Release, _, dest string, progress func(int)) error {
+	f.progress = progress
 	if f.download != nil {
 		return f.download(dest)
 	}

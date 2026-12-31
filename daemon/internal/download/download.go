@@ -92,6 +92,12 @@ func Text(ctx context.Context, client *http.Client, url string, limit int64) (st
 // want is non-empty a mismatch is an error and dest is removed: a binary
 // downloaded from the internet is untrusted until it matches.
 func File(ctx context.Context, client *http.Client, url, dest, want string) (string, error) {
+	return FileProgress(ctx, client, url, dest, want, nil)
+}
+
+// FileProgress is File, calling progress with each new whole percent that has
+// arrived. Without a Content-Length it is never called: nothing is invented.
+func FileProgress(ctx context.Context, client *http.Client, url, dest, want string, progress func(percent int)) (string, error) {
 	resp, err := get(ctx, client, url)
 	if err != nil {
 		return "", err
@@ -107,7 +113,11 @@ func File(ctx context.Context, client *http.Client, url, dest, want string) (str
 		h, want = sha1.New(), sum
 	}
 	disk := &recordingWriter{w: out}
-	if _, err := io.Copy(io.MultiWriter(disk, h), resp.Body); err != nil {
+	dst := []io.Writer{disk, h}
+	if progress != nil && resp.ContentLength > 0 {
+		dst = append(dst, &percentWriter{total: resp.ContentLength, report: progress})
+	}
+	if _, err := io.Copy(io.MultiWriter(dst...), resp.Body); err != nil {
 		out.Close()
 		os.Remove(dest)
 		// INFO: A full disk is not a network problem, and "check your internet
@@ -219,6 +229,22 @@ func (r *recordingWriter) Write(p []byte) (int, error) {
 		r.err = err
 	}
 	return n, err
+}
+
+// percentWriter counts what passes through it and reports each new percent.
+type percentWriter struct {
+	done, total int64
+	last        int
+	report      func(percent int)
+}
+
+func (p *percentWriter) Write(b []byte) (int, error) {
+	p.done += int64(len(b))
+	if now := int(p.done * 100 / p.total); now != p.last {
+		p.last = now
+		p.report(now)
+	}
+	return len(b), nil
 }
 
 func writeFile(path string, r io.Reader, mode os.FileMode) error {
