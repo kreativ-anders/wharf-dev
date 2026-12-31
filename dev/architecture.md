@@ -384,6 +384,10 @@ it too:
   `SHA256SUMS`, or naming an address that is not an HTTPS address of
   GitHub's offers its page instead: nothing is guessed, and a host that is
   not GitHub's is never contacted.
+- **The version is visible throughout.** Released files carry none
+  (`dev/releasing.md` §5), so the daemon proposes a name that does
+  (`save_as`). It also publishes the percent downloaded (`progress`); the
+  window showing both can be hidden, and the download goes on.
 - **Saved only once it matches.** The GUI asks where to save it; the daemon
   downloads it beside that place, hidden, checks it against the release's
   `SHA256SUMS` and only then renames it into place. A mismatch leaves

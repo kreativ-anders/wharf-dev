@@ -84,8 +84,8 @@ Rules the pipeline keeps, each learned the hard way in finanzgecko:
   the release builds), and Go is pinned
   by `daemon/go.mod`. A floating toolchain changes what a tag builds without a
   commit. Raise the pin on purpose, after `make check` passes locally.
-- **One versioned file per platform**, and no unversioned copy beside it.
-  The file-name suffixes (`-mac.dmg`, `-linux-x64.AppImage`,
+- **One file per platform**, released without the version in its name (§5)
+  and with no second, versioned copy beside it. The file-name suffixes (`-mac.dmg`, `-linux-x64.AppImage`,
   `-windows-x64-setup.exe`) are what the update check looks for
   (`update.Suffix` in `daemon/internal/update`), so they are renamed
   together or not at all.

@@ -28,9 +28,13 @@ type Update struct {
 	// offers its page").
 	File string `json:"file,omitempty"`
 	Page string `json:"page,omitempty"`
+	// SaveAs is the name File is proposed to be saved under, version included.
+	SaveAs string `json:"save_as,omitempty"`
 	// Checking and Downloading are true while either is under way.
 	Checking    bool `json:"checking"`
 	Downloading bool `json:"downloading"`
+	// Progress is the percent downloaded, 0 while the size is unknown.
+	Progress int `json:"progress,omitempty"`
 }
 
 // updates holds the last lookup's release and what is under way. It has its
@@ -42,7 +46,12 @@ type updates struct {
 	release     update.Release
 	checking    bool
 	downloading bool
+	progress    int
 }
+
+// progressInterval spaces the snapshots a running download publishes, so a
+// fast one does not flood the window.
+const progressInterval = 100 * time.Millisecond
 
 // CheckForUpdates asks the public releases API for Wharf's newest release
 // and compares it with the running version. It is the only way Wharf ever
@@ -107,12 +116,21 @@ func (d *Daemon) DownloadUpdate(ctx context.Context, dest string) error {
 	d.publish()
 	defer func() {
 		u.mu.Lock()
-		u.downloading = false
+		u.downloading, u.progress = false, 0
 		u.mu.Unlock()
 		d.publish()
 	}()
 
-	err := u.src.Download(ctx, rel, st.File, dest)
+	var published time.Time
+	err := u.src.Download(ctx, rel, st.File, dest, func(percent int) {
+		u.mu.Lock()
+		u.progress = percent
+		u.mu.Unlock()
+		if time.Since(published) >= progressInterval {
+			published = time.Now()
+			d.publish()
+		}
+	})
 	switch {
 	case err == nil:
 		return nil
@@ -135,7 +153,7 @@ func (d *Daemon) updateState() Update {
 }
 
 func (u *updates) stateLocked(running string) Update {
-	st := Update{Checking: u.checking, Downloading: u.downloading}
+	st := Update{Checking: u.checking, Downloading: u.downloading, Progress: u.progress}
 	if !u.checked {
 		return st
 	}
@@ -145,6 +163,9 @@ func (u *updates) stateLocked(running string) Update {
 	st.Page = u.release.Page
 	if st.Newer {
 		st.File = update.FileFor(u.release, goruntime.GOOS, goruntime.GOARCH)
+	}
+	if st.File != "" {
+		st.SaveAs = update.SaveName(st.File, st.Latest)
 	}
 	return st
 }

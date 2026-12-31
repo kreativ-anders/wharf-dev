@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ffi' show Abi;
 import 'dart:io';
 
@@ -496,7 +497,13 @@ class _UpdateCheck extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.download, size: 16),
-                label: Text(update.downloading ? 'Downloading…' : 'Download…'),
+                label: Text(
+                  !update.downloading
+                      ? 'Download…'
+                      : update.progress > 0
+                      ? 'Downloading… ${update.progress} %'
+                      : 'Downloading…',
+                ),
               )
             else if (update.newer && update.page.isNotEmpty)
               OutlinedButton.icon(
@@ -511,13 +518,66 @@ class _UpdateCheck extends StatelessWidget {
   }
 
   Future<void> _download(BuildContext context) async {
-    final path = await pickSaveLocation(update.file);
-    if (path == null) return;
+    // INFO: The navigator outlives this page: the user may hide the window and
+    // move on, and still hears that the download is done.
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final path = await pickSaveLocation(update.saveAs);
+    if (path == null || !navigator.mounted) return;
+    var showing = true;
+    unawaited(
+      showDialog<void>(
+        context: navigator.context,
+        barrierDismissible: false,
+        builder: (context) => _UpdateDownloading(daemon: daemon, update: update),
+      ).whenComplete(() => showing = false),
+    );
     final saved = await daemon.downloadUpdate(path);
-    if (!saved || !context.mounted) return;
+    if (!navigator.mounted) return;
+    if (showing) navigator.pop();
+    if (!saved) return;
     await showDialog<void>(
-      context: context,
-      builder: (context) => _UpdateDownloaded(path: path, daemon: daemon),
+      context: navigator.context,
+      builder: (context) => _UpdateDownloaded(version: update.latest, path: path, daemon: daemon),
+    );
+  }
+}
+
+/// The download under way: which version, and how much of it has arrived
+/// (features/settings.feature, "Downloading an update").
+class _UpdateDownloading extends StatelessWidget {
+  const _UpdateDownloading({required this.daemon, required this.update});
+
+  final Daemon daemon;
+  final WharfUpdate update;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Downloading Wharf ${update.latest}'),
+      content: SizedBox(
+        width: 360,
+        child: ListenableBuilder(
+          listenable: daemon,
+          builder: (context, _) {
+            final percent = daemon.state.update.progress;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(update.saveAs),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: percent > 0 ? percent / 100 : null,
+                  semanticsLabel: 'Downloading Wharf ${update.latest}',
+                ),
+                const SizedBox(height: 8),
+                Text(percent > 0 ? '$percent %' : 'Downloading…'),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hide'))],
     );
   }
 }
@@ -525,8 +585,9 @@ class _UpdateCheck extends StatelessWidget {
 /// What to do with the file Wharf downloaded and checked. Wharf never runs it
 /// (features/settings.feature, "Downloading an update").
 class _UpdateDownloaded extends StatelessWidget {
-  const _UpdateDownloaded({required this.path, required this.daemon});
+  const _UpdateDownloaded({required this.version, required this.path, required this.daemon});
 
+  final String version;
   final String path;
   final Daemon daemon;
 
@@ -540,7 +601,7 @@ class _UpdateDownloaded extends StatelessWidget {
         ? 'Then run the installer; it replaces the old version.'
         : 'Then make the file executable and start it instead of the old one.';
     return AlertDialog(
-      title: const Text('Update downloaded and checked'),
+      title: Text('Wharf $version downloaded and checked'),
       content: Text(
         'The file matches the checksum published with the release.\n\n'
         'Quit Wharf before installing it — replacing a running Wharf can fail. $step\n\n'

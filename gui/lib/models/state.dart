@@ -137,8 +137,10 @@ class WharfUpdate {
     this.newer = false,
     this.file = '',
     this.page = '',
+    this.saveAs = '',
     this.checking = false,
     this.downloading = false,
+    this.progress = 0,
   });
 
   /// True once a lookup has answered since the daemon started.
@@ -154,8 +156,14 @@ class WharfUpdate {
   final String file;
   final String page;
 
+  /// The name [file] is proposed to be saved under, its version included.
+  final String saveAs;
+
   final bool checking;
   final bool downloading;
+
+  /// The percent downloaded; 0 while the size is unknown.
+  final int progress;
 
   static const empty = WharfUpdate();
 
@@ -167,6 +175,8 @@ class WharfUpdate {
     page: json['page'] as String? ?? '',
     checking: json['checking'] as bool? ?? false,
     downloading: json['downloading'] as bool? ?? false,
+    saveAs: json['save_as'] as String? ?? '',
+    progress: json['progress'] as int? ?? 0,
   );
 }
 
