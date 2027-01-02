@@ -19,6 +19,7 @@ class Method {
   static const removePhp = 'services.removePHP';
   static const unhidePhp = 'services.unhidePHP';
   static const setPhpTerminal = 'services.setPHPTerminal';
+  static const setPhpUpdates = 'services.setPHPUpdates';
   static const setupSsl = 'services.setupSSL';
   static const phpSettings = 'services.phpSettings';
   static const phpReleases = 'services.phpReleases';
@@ -204,6 +205,10 @@ class Daemon extends ChangeNotifier {
   /// Puts bin/path on the user's PATH, or takes it off
   /// (features/php-terminal.feature).
   Future<void> setPhpTerminal(bool on) => _act(Method.setPhpTerminal, {'on': on});
+
+  /// Switches patch releases of downloaded PHP versions on or off
+  /// (features/php-runtime.feature).
+  Future<void> setPhpUpdates(bool on) => _act(Method.setPhpUpdates, {'on': on});
 
   /// Installs nginx or Apache; Settings shows it as installing meanwhile
   /// (features/webserver-install.feature).

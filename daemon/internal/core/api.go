@@ -132,6 +132,7 @@ func (d *Daemon) Register(srv *ipc.Server) {
 	handle(ipc.MethodReset, action(d, func(ctx context.Context, p resetParams) error { return d.Reset(ctx, p.DeleteProjects) }))
 	handle(ipc.MethodProjectShare, action(d, func(ctx context.Context, p shareParams) error { return d.Share(ctx, p.Name, p.On) }))
 	handle(ipc.MethodSetPHPTerminal, action(d, func(ctx context.Context, p onParams) error { return d.SetPHPTerminal(ctx, p.On) }))
+	handle(ipc.MethodSetPHPUpdates, action(d, func(_ context.Context, p onParams) error { return d.SetPHPUpdates(p.On) }))
 	handle(ipc.MethodConfigTemplateSave, action(d, func(ctx context.Context, p configTemplateParams) error {
 		return d.SaveConfigTemplate(ctx, p.ID, p.Webserver, p.Content)
 	}))

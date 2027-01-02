@@ -143,6 +143,10 @@ type PHP struct {
 	SettingsExist bool   `json:"settings_exist"`
 	// Terminal is "Use in terminal" (php-terminal.feature).
 	Terminal Terminal `json:"terminal"`
+	// Updates is "Update PHP automatically", and UpdatesReady the patch release
+	// waiting for the next start, by version: "8.4" → "8.4.3".
+	Updates      bool              `json:"updates"`
+	UpdatesReady map[string]string `json:"updates_ready"`
 }
 
 // Download is a version the picker offers to download, with its support
@@ -264,6 +268,8 @@ func (d *Daemon) snapshot(cfg *config.Config) State {
 		InUse:        phpUses(cfg, installs),
 		Settings:     d.root.PHPIni(),
 		Terminal:     d.terminalState(cfg),
+		Updates:      cfg.Services.PHP.UpdatesOn(),
+		UpdatesReady: d.phpUpdatesReady(),
 	}
 	if _, err := os.Stat(d.root.PHPIni()); err == nil {
 		st.Services.PHP.SettingsExist = true

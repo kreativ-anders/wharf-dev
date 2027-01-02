@@ -122,6 +122,10 @@ func run() error {
 		return map[string]bool{"ok": true}, nil
 	})
 
+	// WARNING: Before Serve, so no project starts while a PHP is being replaced.
+	d.ApplyPHPUpdates(ctx)
+	go d.DownloadPHPUpdates(ctx)
+
 	go d.WatchConfig(ctx)
 
 	// INFO: Started by the GUI: if the GUI disappears without stopping us — a

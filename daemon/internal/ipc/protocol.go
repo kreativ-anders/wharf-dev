@@ -36,7 +36,10 @@ const (
 	// MethodSetPHPTerminal puts Wharf's PHP on the terminal PATH, or takes it
 	// off ({"on": bool}).
 	MethodSetPHPTerminal = "services.setPHPTerminal"
-	MethodSetupSSL       = "services.setupSSL"
+	// MethodSetPHPUpdates switches patch releases for downloaded PHP versions
+	// on or off ({"on": bool}).
+	MethodSetPHPUpdates = "services.setPHPUpdates"
+	MethodSetupSSL      = "services.setupSSL"
 	// MethodPHPSettings creates config/php.ini if needed and returns its
 	// path, for the GUI to open.
 	MethodPHPSettings = "services.phpSettings"

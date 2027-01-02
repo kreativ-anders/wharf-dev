@@ -13,6 +13,8 @@ type FakeRunner struct {
 	Started []Spec
 	// StartErr, if set for a spec ID, makes Start fail for it.
 	StartErr map[string]error
+	// Fail, if set, decides per spec whether Start fails.
+	Fail func(Spec) error
 	// Refuse, if set for a spec ID, makes its process write that text to its
 	// log and exit without binding — a service rejecting its config.
 	Refuse  map[string]string
@@ -32,6 +34,12 @@ func (r *FakeRunner) Start(s Spec) (Handle, error) {
 	if err := r.StartErr[s.ID]; err != nil {
 		r.mu.Unlock()
 		return nil, err
+	}
+	if r.Fail != nil {
+		if err := r.Fail(s); err != nil {
+			r.mu.Unlock()
+			return nil, err
+		}
 	}
 	r.nextPID++
 	h := &FakeHandle{pid: r.nextPID, done: make(chan struct{}), ports: r.Ports, port: s.Port}

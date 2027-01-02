@@ -151,6 +151,7 @@ func (d *Daemon) RemovePHP(ctx context.Context, version string) error {
 		return err
 	}
 	if vendored {
+		d.dropPHPUpdate(version)
 		if err := os.RemoveAll(install.Dir); err != nil {
 			return fmt.Errorf("delete %s: %w — close any program using it and try again", install.Dir, err)
 		}
@@ -513,13 +514,15 @@ func (d *Daemon) downloadingVersions() []string {
 	return out
 }
 
-// ensurePHP starts the FastCGI backend for a version if it is not running.
+// ensurePHP starts the FastCGI backend for a version if it is not running. A
+// patch release that will not start gives way to the one before.
 func (d *Daemon) ensurePHP(ctx context.Context, cfg *config.Config, version string) error {
 	spec, err := d.res.PHPSpec(cfg, version)
 	if err != nil {
 		return err
 	}
-	return d.sup.Start(ctx, spec)
+	err = d.sup.Start(ctx, spec)
+	return d.settlePHPUpdate(ctx, cfg, version, err)
 }
 
 func (d *Daemon) phpStatuses(cfg *config.Config) []supervisor.Status {

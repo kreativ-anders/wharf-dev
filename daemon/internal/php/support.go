@@ -49,7 +49,7 @@ func date(s string) time.Time {
 // lookup at php.net (php-runtime.feature, "A new PHP version is offered
 // without updating Wharf").
 //
-// WARNING: Add a version only once static-php-cli publishes it as well: a
+// WARNING: Add a version only once StaticPHP publishes it as well: a
 // first start recommends the newest one here without a lookup, and one with
 // no build for macOS or Linux could not be downloaded there.
 var BuiltIn = Timeline{

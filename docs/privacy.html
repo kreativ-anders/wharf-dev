@@ -231,18 +231,21 @@
             <!-- Downloads -->
             <section id="downloads" aria-labelledby="downloads-title">
               <h2 id="downloads-title">Downloads</h2>
-              <p class="pane-intro">Wharf downloads nothing on its own. It
-              connects to the places below only when you choose
-              <em>Download</em> or <em>Install</em>, turn on HTTPS or press
-              <em>Check for updates</em>, and when you open the PHP settings, to
-              see which PHP versions there are. Like any download, the server sees your IP address.
+              <p class="pane-intro">Wharf connects to the places below when
+              you choose <em>Download</em> or <em>Install</em>, turn on HTTPS or
+              press <em>Check for updates</em>, and when you open the PHP
+              settings, to see which PHP versions there are. It does one thing
+              without being asked: if you downloaded PHP with Wharf, it looks for
+              a new patch release of that version each time it starts, such as
+              8.5.2 after 8.5.1, and installs it. You can switch that off under
+              Settings → PHP. Like any download, the server sees your IP address.
               Wharf sends nothing else, neither an ID nor usage data.</p>
 
               <div class="table">
                 <table>
                   <thead><tr><th scope="col">What</th><th scope="col">From</th><th scope="col">Checked by</th></tr></thead>
                   <tbody>
-                    <tr><th scope="row">PHP · macOS, Linux</th><td><a href="https://static-php.dev">static-php.dev</a></td><td>HTTPS</td></tr>
+                    <tr><th scope="row">PHP · macOS, Linux</th><td><a href="https://static-php.dev">static-php.dev</a>, a community project</td><td>SHA-256</td></tr>
                     <tr><th scope="row">PHP · Windows</th><td><a href="https://windows.php.net">windows.php.net</a>, the official builds</td><td>SHA-256</td></tr>
                     <tr><th scope="row">PHP versions and how long they are supported</th><td><a href="https://www.php.net/supported-versions.php">php.net</a>, a list only</td><td>HTTPS</td></tr>
                     <tr><th scope="row">nginx · Linux, Windows</th><td><a href="https://jirutka.github.io/nginx-binaries/">nginx-binaries</a> on GitHub</td><td>SHA-1</td></tr>
@@ -356,7 +359,7 @@
               and to receive it in a portable form. You may also complain to a
               data protection authority. For us, that is the Bavarian State Office for
               Data Protection Supervision (<a href="https://www.lda.bayern.de">BayLDA</a>).</p>
-              <p class="pane-note">Last updated: 21 September 2026.</p>
+              <p class="pane-note">Last updated: 2 January 2027.</p>
             </section>
           </div>
         </div>

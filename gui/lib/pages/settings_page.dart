@@ -143,6 +143,9 @@ class _SettingsPageState extends State<SettingsPage> {
         _SectionHeader('PHP runtime'),
         _PhpSection(daemon: daemon, php: services.php),
         const SizedBox(height: 28),
+        _SectionHeader('PHP updates'),
+        _PhpUpdatesSection(daemon: daemon, php: services.php),
+        const SizedBox(height: 28),
         _SectionHeader('PHP settings'),
         _PhpSettingsSection(daemon: daemon, php: services.php),
         const SizedBox(height: 28),
@@ -1218,6 +1221,43 @@ class _RemovePhpButton extends StatelessWidget {
         );
         if (confirmed == true) await daemon.removePhp(install.version);
       },
+    );
+  }
+}
+
+/// Patch releases of the PHP versions Wharf downloaded: one switch, and what
+/// waits for the next start (features/php-runtime.feature).
+class _PhpUpdatesSection extends StatelessWidget {
+  const _PhpUpdatesSection({required this.daemon, required this.php});
+
+  final Daemon daemon;
+  final Php php;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).textTheme.bodySmall;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+          title: const Text('Update PHP automatically'),
+          subtitle: const Text(
+            'When Wharf starts, it installs new patch releases of the PHP versions it downloaded, '
+            'such as 8.5.2 after 8.5.1. PHP found on this machine is left alone.',
+          ),
+          value: php.updates,
+          onChanged: daemon.state.busy ? null : daemon.setPhpUpdates,
+        ),
+        for (final ready in php.updatesReady.values)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              'PHP $ready is ready and will be used the next time Wharf starts.',
+              style: muted,
+            ),
+          ),
+      ],
     );
   }
 }
