@@ -25,6 +25,15 @@ Feature: Local SSL certificates
     Then an elevation prompt asks to trust the local certificate authority
     And, once approved, browsers accept the project's certificate
 
+  # INFO: The mkcert that runs with administrator rights is checked against a
+  # checksum built into Wharf. One from the PATH has nothing to be checked with.
+  Scenario: Only Wharf's own mkcert gets administrator rights
+    Given mkcert is on the PATH but not in "bin/mkcert/"
+    And the local certificate authority is not trusted yet
+    When the user enables SSL for a project for the first time
+    Then mkcert is downloaded into "bin/mkcert/" and its checksum verified
+    And that one, never the one on the PATH, is run to trust the authority
+
   Scenario: Trust is declined
     Given the local certificate authority is not trusted yet
     When the user enables SSL for "my-kirby-site"

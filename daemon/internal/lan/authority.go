@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kreativ-anders/wharf-dev/daemon/internal/ownerfile"
 )
 
 // Lifetimes. The authority is installed by hand on a phone, so it lasts a
@@ -257,7 +259,7 @@ func (a *Authority) create() (*x509.Certificate, *ecdsa.PrivateKey, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	// WARNING: The key is 0600: it signs for every shared project. The folder
+	// WARNING: Only the user can read the key: it signs for every shared project. The folder
 	// stays readable, because a webserver's workers — another user where it
 	// was started as root — read public/ inside it, the only part ever served.
 	if err := os.MkdirAll(a.Dir, 0o755); err != nil {
@@ -332,7 +334,17 @@ func writeKey(path string, key *ecdsa.PrivateKey) error {
 	if err != nil {
 		return err
 	}
-	return writePEM(path, "EC PRIVATE KEY", der, 0o600)
+	// WARNING: Not writePEM: its mode keeps nobody out on Windows.
+	tmp := path + ".new"
+	defer os.Remove(tmp)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	body := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: der})
+	if err := ownerfile.Write(tmp, body); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
 }
 
 // writePEM replaces a file through a rename, so a webserver starting

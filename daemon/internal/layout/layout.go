@@ -113,5 +113,7 @@ func (r Root) Ensure() error {
 			return err
 		}
 	}
-	return nil
+	// INFO: Access logs hold whole addresses, a login link's code included. An
+	// explicit chmod, for the folder an earlier Wharf made.
+	return os.Chmod(r.LogDir(), 0o700)
 }

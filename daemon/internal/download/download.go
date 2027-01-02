@@ -35,10 +35,34 @@ var ErrChecksum = errors.New("checksum mismatch")
 // of megabytes, so the timeout is generous.
 var Client = &http.Client{Timeout: 10 * time.Minute}
 
+// maxJSON is the most an index may hold; the largest read today is 400 KB.
+const maxJSON = 16 << 20
+
+// secured returns client, refusing a redirect from HTTPS to anything else:
+// what arrives that way could come from anyone on the network.
+func secured(client *http.Client) *http.Client {
+	next := client.CheckRedirect
+	out := *client
+	out.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if via[len(via)-1].URL.Scheme == "https" && req.URL.Scheme != "https" {
+			return fmt.Errorf("refused a redirect to %s, which is not encrypted", req.URL.Redacted())
+		}
+		if next != nil {
+			return next(req, via)
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	}
+	return &out
+}
+
 func get(ctx context.Context, client *http.Client, url string) (*http.Response, error) {
 	if client == nil {
 		client = Client
 	}
+	client = secured(client)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -63,7 +87,7 @@ func JSON(ctx context.Context, client *http.Client, url string, out any) error {
 		return err
 	}
 	defer resp.Body.Close()
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxJSON)).Decode(out); err != nil {
 		return fmt.Errorf("%w: %s is not valid JSON: %v", ErrUnreachable, url, err)
 	}
 	return nil

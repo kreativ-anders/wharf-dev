@@ -69,6 +69,17 @@ Every design decision favours identical behaviour across OS over the most
   `security` and `osascript with administrator privileges` / `pkexec`) are
   one of the platform-specific surfaces of the codebase; process trees and
   the terminal PATH are the others (below).
+  What gets those rights is never looked up on the PATH, where anything running
+  as the user can put a program of the same name: `pkexec`, `cmd.exe` and
+  PowerShell are started from the system's own folders, and `mkcert` is always
+  the pinned download, checked again right before. A `mkcert` the user
+  installed still makes certificates; if the authority needs trusting, Wharf
+  downloads its own for that.
+- **Files only the user may read** — `internal/ownerfile` writes the IPC token
+  (§4a) and the network certificate authority's keys (§4d), and narrows the
+  key mkcert writes for a project. Windows ignores a mode such as 0600, so
+  there it sets an access list for the owner and SYSTEM. `data/log/` is 0700
+  on macOS and Linux.
 - **IPC** — see §4a. One protocol and one client API across all three OS; the
   socket type differs on Windows only because the GUI's language cannot open a
   unix socket there.
@@ -166,7 +177,8 @@ browser ──► nginx :80/:443 (active) ──► my-kirby-site   served direc
   `net.ipv4.ip_unprivileged_port_start` is lowered. Before the front door
   starts, Wharf lowers it to 80 behind one password prompt — now, and in
   `/etc/sysctl.d/60-wharf.conf` for every boot after — so the question comes
-  once per machine. A sysctl rather than `setcap` on the binary: it holds
+  once per machine. It holds for every program and user of that machine, which
+  `docs/privacy.html` says, with how to undo it. A sysctl rather than `setcap` on the binary: it holds
   for nginx and Apache alike, a distribution's Apache included, and
   survives every update of either. Declining leaves the project stopped,
   saying how to allow the ports (`features/service-management.feature`).

@@ -70,7 +70,7 @@ gate ──► bump (button only) ──► build: macOS · Linux · Windows ─
 |---|---|---|
 | `gate` | Calls [`tests.yml`](../.github/workflows/tests.yml), the workflow every pull request runs. On a tag push, checks the tag equals `v` + pubspec's version; then `gofmt`, `make check cross` | Nothing is bumped or built on a red tree. A tag that disagrees with the pubspec would ship files named after one version and an app that reports another |
 | `bump` | `tool/version.sh release`, then `git push --atomic` | Atomic, so a tag never lands without its version commit. The version input goes through `env`, never pasted into the script |
-| `build` | One leg per OS: on Windows first the `internal/ipc` tests, whose access-list test the Linux gate cannot run; then `flutter build` (which embeds a stamped wharfd), checks that the embedded daemon reports the right version and, on macOS, is universal; then packages it | A platform is only built on its own OS. The check exists because a wrong daemon inside a right app is invisible until someone runs it |
+| `build` | One leg per OS: on Windows first the tests of `internal/ipc`, `internal/ownerfile`, `internal/elevate` and `internal/browsers`, which the Linux gate cannot run as Windows does; then `flutter build` (which embeds a stamped wharfd), checks that the embedded daemon reports the right version and, on macOS, is universal; then packages it | A platform is only built on its own OS. The check exists because a wrong daemon inside a right app is invisible until someone runs it |
 | `release` | Prepends the section to `CHANGELOG.md` and pushes it to `main`; writes `SHA256SUMS`; publishes the GitHub release with the changelog section and the checksums as its notes | One job after all builds, so there is never a release missing a platform |
 
 Rules the pipeline keeps, each learned the hard way in finanzgecko:
@@ -101,7 +101,7 @@ Rules the pipeline keeps, each learned the hard way in finanzgecko:
 - **Every pull request runs the gate's tests**, on Linux only: `gofmt` and
   `make check cross`. Until December 2026 there was no PR CI and `make check`
   was left to whoever merged. The macOS and Windows app builds and the
-  Windows-only `internal/ipc` test still run only in the release workflow; a
+  Windows-only daemon tests still run only in the release workflow; a
   test build (§2) covers them before a merge that touches platform code.
 - **Read-only by default.** Only `bump` and `release` get `contents: write`;
   the build legs, which run third-party actions, cannot push or publish.

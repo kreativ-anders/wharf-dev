@@ -349,13 +349,16 @@ func (d *Downloader) downloadNginx(ctx context.Context, dest string) error {
 	return os.Chmod(bin, 0o755)
 }
 
+// maxPage is the most Apache Lounge's download page may hold; today 22 KB.
+const maxPage = 1 << 20
+
 var loungeZipRe = regexp.MustCompile(`/download/VS\d+/binaries/httpd-2\.4\.\d+-\d+-[Ww]in64-VS\d+\.zip`)
 var loungeSumRe = regexp.MustCompile(`SHA256-Checksum for: [^\n]+\n\s*([0-9A-Fa-f]{64})`)
 
 // downloadApache fetches Apache Lounge's newest 64-bit build. Its download
 // page is the index; each zip has a checksum file beside it.
 func (d *Downloader) downloadApache(ctx context.Context, dest string) error {
-	page, err := d.text(ctx, d.ApacheLounge+"/download/")
+	page, err := download.Text(ctx, d.Client, d.ApacheLounge+"/download/", maxPage)
 	if err != nil {
 		return err
 	}
@@ -363,7 +366,7 @@ func (d *Downloader) downloadApache(ctx context.Context, dest string) error {
 	if path == "" {
 		return fmt.Errorf("no Apache build found on %s/download/", d.ApacheLounge)
 	}
-	sums, err := d.text(ctx, d.ApacheLounge+path+".txt")
+	sums, err := download.Text(ctx, d.Client, d.ApacheLounge+path+".txt", maxPage)
 	if err != nil {
 		return err
 	}
@@ -398,20 +401,6 @@ func (d *Downloader) downloadApache(ctx context.Context, dest string) error {
 		}
 	}
 	return nil
-}
-
-func (d *Downloader) text(ctx context.Context, url string) (string, error) {
-	tmp, err := os.CreateTemp("", "wharf-page-*")
-	if err != nil {
-		return "", err
-	}
-	tmp.Close()
-	defer os.Remove(tmp.Name())
-	if _, err := download.File(ctx, d.Client, url, tmp.Name(), ""); err != nil {
-		return "", err
-	}
-	b, err := os.ReadFile(tmp.Name())
-	return string(b), err
 }
 
 // versionLess orders dotted versions numerically.

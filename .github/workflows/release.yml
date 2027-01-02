@@ -137,7 +137,7 @@ jobs:
       # and the registry's list of browsers are only ever tested here.
       - name: Windows-only daemon tests
         if: matrix.platform == 'windows'
-        run: cd daemon && go test -v ./internal/ipc ./internal/browsers
+        run: cd daemon && go test -v ./internal/ipc ./internal/ownerfile ./internal/elevate ./internal/browsers
 
       - name: Linux build tools
         if: matrix.platform == 'linux'

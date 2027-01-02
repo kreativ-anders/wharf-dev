@@ -1,11 +1,11 @@
 //go:build !windows
 
-package ipc
+package ownerfile
 
 import "os"
 
-// writeOwnerOnly writes a file only its owner can read.
-func writeOwnerOnly(path string, body []byte) error {
+// Write writes a file only its owner can read.
+func Write(path string, body []byte) error {
 	// WARNING: os.WriteFile applies the mode only to a file it creates. A
 	// stale endpoint file with a wider mode — restored from a backup, copied
 	// by hand — would keep it and show the token to every local user, so the
@@ -14,5 +14,8 @@ func writeOwnerOnly(path string, body []byte) error {
 	if err := os.WriteFile(path, body, 0o600); err != nil {
 		return err
 	}
-	return os.Chmod(path, 0o600)
+	return Restrict(path)
 }
+
+// Restrict takes an existing file away from everybody but its owner.
+func Restrict(path string) error { return os.Chmod(path, 0o600) }

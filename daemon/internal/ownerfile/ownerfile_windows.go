@@ -1,4 +1,4 @@
-package ipc
+package ownerfile
 
 import (
 	"errors"
@@ -27,11 +27,11 @@ const (
 	protectedDaclSecurityInformation = 0x80000000
 )
 
-// writeOwnerOnly writes a file only its owner can read. A new file is created
-// with that access, so the token is never readable under inherited rights,
+// Write writes a file only its owner can read. A new file is created
+// with that access, so a secret is never readable under inherited rights,
 // not even for a moment. A file that cannot be removed gets the same access
-// before the token is written into it.
-func writeOwnerOnly(path string, body []byte) error {
+// before the secret is written into it.
+func Write(path string, body []byte) error {
 	sd, err := ownerOnlyDescriptor()
 	if err != nil {
 		return err
@@ -60,6 +60,20 @@ func writeOwnerOnly(path string, body []byte) error {
 		return err
 	}
 	return f.Close()
+}
+
+// Restrict takes an existing file away from everybody but its owner and SYSTEM.
+func Restrict(path string) error {
+	sd, err := ownerOnlyDescriptor()
+	if err != nil {
+		return err
+	}
+	defer syscall.LocalFree(syscall.Handle(sd))
+	name, err := syscall.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	return protect(name, sd)
 }
 
 func ownerOnlyDescriptor() (uintptr, error) {

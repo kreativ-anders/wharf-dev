@@ -9,6 +9,7 @@ import (
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/config"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/configtemplate"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/project"
+	wruntime "github.com/kreativ-anders/wharf-dev/daemon/internal/runtime"
 )
 
 // ConfigTemplate is one config template in Settings, with the projects that
@@ -131,6 +132,9 @@ func pronoun(n int) string {
 // naming a config template that does not exist says so";
 // app-configuration.feature, "A custom config keeps Wharf's placeholders").
 func (d *Daemon) checkRules(cfg *config.Config, p config.Project) error {
+	if err := config.CheckFolder(wruntime.ProjectDir(d.root, p)); err != nil {
+		return invalid("%s", err)
+	}
 	_, err := d.res.ProjectRules(p, cfg.WebserverFor(p))
 	switch {
 	case errors.Is(err, configtemplate.ErrNotFound):

@@ -444,6 +444,25 @@ func CheckProject(p Project) error {
 	return nil
 }
 
+// CheckFolder reports why no webserver can serve a folder by its path, or nil.
+// Not part of CheckProject: that refuses the whole wharf.json, this one project.
+func CheckFolder(path string) error {
+	var bad string
+	switch {
+	case strings.Contains(path, "$"):
+		// WARNING: nginx reads a variable, quoted or not, and has no escape: an
+		// unknown one stops the front door, and every project with it.
+		bad = "$"
+	case strings.Contains(path, "{{"):
+		bad = "{{"
+	case filepath.Separator != '\\' && strings.Contains(path, `\`):
+		bad = `\`
+	default:
+		return nil
+	}
+	return fmt.Errorf("the folder %s holds %q, which webserver configs give a meaning of its own — rename the folder", path, bad)
+}
+
 // TemplateIDRe is what a config template's id may look like: it becomes the
 // start of a file name in config/templates/.
 var TemplateIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)

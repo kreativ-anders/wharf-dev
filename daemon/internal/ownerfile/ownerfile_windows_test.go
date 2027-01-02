@@ -1,4 +1,4 @@
-package ipc
+package ownerfile
 
 import (
 	"os"
@@ -14,20 +14,31 @@ var (
 	procConvertSDToStringSDW  = advapi32.NewProc("ConvertSecurityDescriptorToStringSecurityDescriptorW")
 )
 
-// The token file allows its owner and SYSTEM only, whatever the folder it
-// lands in lets everybody else do — a file there before included.
-func TestTheEndpointFileAllowsItsOwnerOnly(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "wharf.endpoint")
-	if err := os.WriteFile(path, []byte("stale"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := WriteEndpoint(path, Endpoint{Transport: TransportTCP, Address: "127.0.0.1:1", Token: "secret"}); err != nil {
-		t.Fatal(err)
-	}
-	// INFO: Windows may add "AI" (auto-inherited) to the flags; it changes
-	// nothing about who has access.
-	if got := strings.Replace(dacl(t, path), "D:PAI(", "D:P(", 1); got != ownerOnlySDDL {
-		t.Fatalf("DACL = %q, want %q", got, ownerOnlySDDL)
+// A secret allows its owner and SYSTEM only, whatever the folder it lands in
+// lets everybody else do: new, there before, or written by another program.
+func TestASecretAllowsItsOwnerOnly(t *testing.T) {
+	for name, write := range map[string]func(path string) error{
+		"new": func(p string) error {
+			if err := os.Remove(p); err != nil {
+				return err
+			}
+			return Write(p, []byte("secret"))
+		},
+		"there before": func(p string) error { return Write(p, []byte("secret")) },
+		"restricted":   Restrict,
+	} {
+		path := filepath.Join(t.TempDir(), "secret")
+		if err := os.WriteFile(path, []byte("stale"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := write(path); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		// INFO: Windows may add "AI" (auto-inherited) to the flags; it changes
+		// nothing about who has access.
+		if got := strings.Replace(dacl(t, path), "D:PAI(", "D:P(", 1); got != ownerOnlySDDL {
+			t.Fatalf("%s: DACL = %q, want %q", name, got, ownerOnlySDDL)
+		}
 	}
 }
 
