@@ -30,7 +30,7 @@ type Installer interface {
 }
 
 // Downloader installs prebuilt PHP binaries. PHP publishes official builds
-// for Windows only, so the other two platforms use static-php-cli's "bulk"
+// for Windows only, so the other two platforms use StaticPHP's "bulk"
 // builds: single static binaries with no library dependencies, carrying
 // every extension Kirby needs and the ones projects commonly add (intl,
 // imagick, mysqli, opcache, sodium). Both
@@ -38,7 +38,7 @@ type Installer interface {
 // minor version is found rather than hard-coded.
 type Downloader struct {
 	Client *http.Client
-	// StaticBase lists static-php-cli builds for macOS and Linux.
+	// StaticBase lists StaticPHP builds for macOS and Linux.
 	StaticBase string
 	// WindowsBase lists the official Windows builds.
 	WindowsBase string
@@ -56,7 +56,7 @@ func NewDownloader() *Downloader {
 		// build cannot load an extension added later in php.ini (issue #5,
 		// php-runtime.feature, "A downloaded build already carries intl and
 		// imagick").
-		StaticBase:  "https://dl.static-php.dev/static-php-cli/bulk",
+		StaticBase:  "https://dl.static-php.dev/v3/php-bin/bulk",
 		WindowsBase: "https://windows.php.net/downloads/releases",
 		BranchesURL: "https://www.php.net/releases/branches.php",
 	}
@@ -148,10 +148,10 @@ func (d *Downloader) Latest(ctx context.Context) (map[string]string, error) {
 		if perr != nil {
 			return nil, perr
 		}
-		var patches map[string]int
-		patches, err = d.staticPatches(ctx, osName, archName)
-		for minor, patch := range patches {
-			out[minor] = fmt.Sprintf("%s.%d", minor, patch)
+		var builds map[string]staticRelease
+		builds, err = d.staticBuilds(ctx, osName, archName)
+		for minor, b := range builds {
+			out[minor] = b.full(minor)
 		}
 	}
 	if errors.Is(err, download.ErrUnreachable) {
@@ -163,7 +163,7 @@ func (d *Downloader) Latest(ctx context.Context) (map[string]string, error) {
 	return out, err
 }
 
-// staticPlatform names this platform the way static-php-cli's files do.
+// staticPlatform names this platform the way StaticPHP's files do.
 func staticPlatform(goos, goarch string) (string, string, error) {
 	osName := map[string]string{"darwin": "macos", "linux": "linux"}[goos]
 	archName := map[string]string{"arm64": "aarch64", "amd64": "x86_64"}[goarch]
@@ -173,30 +173,72 @@ func staticPlatform(goos, goarch string) (string, string, error) {
 	return osName, archName, nil
 }
 
-var staticFPM = regexp.MustCompile(`^php-(\d+\.\d+)\.(\d+)-fpm-([a-z]+)-([a-z0-9_]+)\.tar\.gz$`)
+// staticRelease is one published build: a patch release, and which rebuild of
+// it. A rebuild is named "php-8.5.12-1-fpm-…"; the first build has no number.
+type staticRelease struct{ patch, rebuild int }
 
-// staticPatches reads static-php-cli's index: the newest patch of every
-// minor version with an FPM build for one platform. FPM, because a build
-// without it cannot serve requests.
-func (d *Downloader) staticPatches(ctx context.Context, osName, archName string) (map[string]int, error) {
+func (b staticRelease) full(minor string) string { return fmt.Sprintf("%s.%d", minor, b.patch) }
+
+func (b staticRelease) file(minor, sapi, osName, archName string) string {
+	name := b.full(minor)
+	if b.rebuild > 0 {
+		name += fmt.Sprintf("-%d", b.rebuild)
+	}
+	return fmt.Sprintf("php-%s-%s-%s-%s.tar.gz", name, sapi, osName, archName)
+}
+
+func (b staticRelease) newer(than staticRelease) bool {
+	return b.patch > than.patch || b.patch == than.patch && b.rebuild > than.rebuild
+}
+
+var staticFPM = regexp.MustCompile(`^php-(\d+\.\d+)\.(\d+)(?:-(\d+))?-fpm-([a-z]+)-([a-z0-9_]+)\.tar\.gz$`)
+
+// staticBuilds reads StaticPHP's index: the newest build of every minor version
+// that is complete for one platform, FPM and CLI, each with its checksum.
+func (d *Downloader) staticBuilds(ctx context.Context, osName, archName string) (map[string]staticRelease, error) {
 	var index []struct {
 		Name string `json:"name"`
 	}
 	if err := download.JSON(ctx, d.Client, d.StaticBase+"/?format=json", &index); err != nil {
 		return nil, err
 	}
-	out := map[string]int{}
+	published := map[string]bool{}
 	for _, e := range index {
-		m := staticFPM.FindStringSubmatch(e.Name)
-		if m == nil || m[3] != osName || m[4] != archName {
+		published[e.Name] = true
+	}
+	out := map[string]staticRelease{}
+	for name := range published {
+		m := staticFPM.FindStringSubmatch(name)
+		if m == nil || m[4] != osName || m[5] != archName {
 			continue
 		}
-		n, _ := strconv.Atoi(m[2])
-		if p, ok := out[m[1]]; !ok || n > p {
-			out[m[1]] = n
+		var b staticRelease
+		b.patch, _ = strconv.Atoi(m[2])
+		b.rebuild, _ = strconv.Atoi(m[3])
+		cli := b.file(m[1], "cli", osName, archName)
+		if !published[cli] || !published[name+".sha256"] || !published[cli+".sha256"] {
+			continue
+		}
+		if have, ok := out[m[1]]; !ok || b.newer(have) {
+			out[m[1]] = b
 		}
 	}
 	return out, nil
+}
+
+var sha256Hex = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)
+
+// staticSum reads the checksum published beside a build.
+func (d *Downloader) staticSum(ctx context.Context, name string) (string, error) {
+	body, err := download.Text(ctx, d.Client, d.StaticBase+"/"+name+".sha256", 1<<10)
+	if err != nil {
+		return "", err
+	}
+	if f := strings.Fields(body); len(f) > 0 && sha256Hex.MatchString(f[0]) {
+		return f[0], nil
+	}
+	// WARNING: download.File skips the check for an empty checksum.
+	return "", fmt.Errorf("%s.sha256 holds no SHA-256 checksum", name)
 }
 
 // installStatic fetches the php-fpm and php CLI tarballs for one platform.
@@ -205,20 +247,23 @@ func (d *Downloader) installStatic(ctx context.Context, goos, goarch, version, d
 	if err != nil {
 		return "", err
 	}
-	patches, err := d.staticPatches(ctx, osName, archName)
+	builds, err := d.staticBuilds(ctx, osName, archName)
 	if err != nil {
 		return "", err
 	}
-	patch, ok := patches[version]
+	build, ok := builds[version]
 	if !ok {
 		return "", fmt.Errorf("no PHP %s build is published for %s-%s", version, osName, archName)
 	}
-	full := fmt.Sprintf("%s.%d", version, patch)
 
 	for _, kind := range []struct{ sapi, binary string }{{"fpm", "php-fpm"}, {"cli", "php"}} {
-		name := fmt.Sprintf("php-%s-%s-%s-%s.tar.gz", full, kind.sapi, osName, archName)
+		name := build.file(version, kind.sapi, osName, archName)
+		sum, err := d.staticSum(ctx, name)
+		if err != nil {
+			return "", err
+		}
 		archive := filepath.Join(tmp, name)
-		if _, err := download.File(ctx, d.Client, d.StaticBase+"/"+name, archive, ""); err != nil {
+		if _, err := download.File(ctx, d.Client, d.StaticBase+"/"+name, archive, sum); err != nil {
 			return "", err
 		}
 		if err := download.UntarGz(archive, destDir, kind.binary); err != nil {
@@ -232,13 +277,13 @@ func (d *Downloader) installStatic(ctx context.Context, goos, goarch, version, d
 			return "", err
 		}
 	}
-	return full, writeStaticINI(destDir)
+	return build.full(version), writeStaticINI(destDir)
 }
 
 // staticBuild is what installStatic leaves in a version's folder.
 var staticBuild = []string{"php", "php-fpm"}
 
-// staticINI is the php.ini written beside a static-php-cli build.
+// staticINI is the php.ini written beside a StaticPHP build.
 func staticINI() string {
 	return "; Settings for this PHP version only. config/php.ini applies to every version and overrides them.\nswoole.use_shortname = Off\n"
 }
@@ -247,21 +292,46 @@ func writeStaticINI(dir string) error {
 	return os.WriteFile(filepath.Join(dir, "php.ini"), []byte(staticINI()), 0o644)
 }
 
-// EnsureStaticINI writes staticINI into a folder holding only a downloaded
-// build; any other folder is left alone, as its own php.ini could be hidden.
-func EnsureStaticINI(dir string) (bool, error) {
+// Downloaded reports whether dir holds a build Wharf downloaded and nothing a
+// user added that an update would have to guess about.
+func Downloaded(dir string) bool {
+	if runtime.GOOS == "windows" {
+		// INFO: The official zip holds dozens of files; Wharf's php.ini tells its
+		// own copy from one the user unpacked there.
+		ini, err := os.ReadFile(filepath.Join(dir, "php.ini"))
+		return err == nil && strings.HasPrefix(string(ini), windowsINIHeader)
+	}
+	names, err := visibleNames(dir)
+	if err != nil {
+		return false
+	}
+	names = slices.DeleteFunc(names, func(n string) bool { return n == "php.ini" })
+	return slices.Equal(names, staticBuild)
+}
+
+// visibleNames lists a folder, sorted, without dot files: Finder's .DS_Store.
+func visibleNames(dir string) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	var names []string
 	for _, e := range entries {
-		// INFO: Finder's .DS_Store.
 		if !strings.HasPrefix(e.Name(), ".") {
 			names = append(names, e.Name())
 		}
 	}
 	slices.Sort(names)
+	return names, nil
+}
+
+// EnsureStaticINI writes staticINI into a folder holding only a downloaded
+// build; any other folder is left alone, as its own php.ini could be hidden.
+func EnsureStaticINI(dir string) (bool, error) {
+	names, err := visibleNames(dir)
+	if err != nil {
+		return false, err
+	}
 	if !slices.Equal(names, staticBuild) {
 		return false, nil
 	}
@@ -332,9 +402,11 @@ var Extensions = []string{
 	"openssl", "pdo_mysql", "pdo_sqlite", "sqlite3", "zip",
 }
 
+const windowsINIHeader = "; Written by Wharf when it downloaded this build."
+
 func windowsINI() string {
 	var sb strings.Builder
-	sb.WriteString("; Written by Wharf when it downloaded this build. Edit freely.\n")
+	sb.WriteString(windowsINIHeader + " Edit freely.\n")
 	for _, ext := range Extensions {
 		fmt.Fprintf(&sb, "extension=%s\n", ext)
 	}

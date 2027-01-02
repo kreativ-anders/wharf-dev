@@ -65,6 +65,7 @@ const usage = `usage: wharfctl [--root DIR] <command> [args]
   php releases               look up which PHP versions can be downloaded
   php scan                   re-scan the machine for PHP installations
   php terminal <on|off>      put the default PHP (bin/path) on the terminal PATH, or take it off
+  php updates <on|off>       install patch releases of downloaded PHP versions when Wharf starts
   ssl                        install mkcert and trust its certificate authority
   config <name>              print a project's custom config, or the rules it would start from
   set <name> [flags]         per-project overrides
@@ -327,12 +328,16 @@ func runPHP(ctx context.Context, c *ipc.Client, args []string) error {
 		}
 		printPHP(st.Services.PHP)
 		return nil
-	case "terminal":
+	case "terminal", "updates":
 		if len(args) < 2 || (args[1] != "on" && args[1] != "off") {
-			return fmt.Errorf("usage: wharfctl php terminal <on|off>")
+			return fmt.Errorf("usage: wharfctl php %s <on|off>", args[0])
+		}
+		method := ipc.MethodSetPHPTerminal
+		if args[0] == "updates" {
+			method = ipc.MethodSetPHPUpdates
 		}
 		var st core.State
-		if err := c.Call(ctx, ipc.MethodSetPHPTerminal, map[string]bool{"on": args[1] == "on"}, &st); err != nil {
+		if err := c.Call(ctx, method, map[string]bool{"on": args[1] == "on"}, &st); err != nil {
 			return err
 		}
 		printPHP(st.Services.PHP)
@@ -348,7 +353,7 @@ func runPHP(ctx context.Context, c *ipc.Client, args []string) error {
 		printPHP(st.Services.PHP)
 		return nil
 	}
-	return fmt.Errorf("usage: wharfctl php [list|use <version>|add <version>|install <version>|remove <version>|unhide <folder>|releases|scan]")
+	return fmt.Errorf("usage: wharfctl php [list|use <version>|add <version>|install <version>|remove <version>|unhide <folder>|terminal <on|off>|updates <on|off>|releases|scan]")
 }
 
 // printPHP renders the version picker as a list: which version is selected,
@@ -387,6 +392,12 @@ func printPHP(p core.PHP) {
 	}
 	w.Flush()
 	printHiddenPHP(p.Hidden)
+	for v, full := range p.UpdatesReady {
+		fmt.Printf("\nready      PHP %s replaces %s at the next start\n", full, v)
+	}
+	if !p.Updates {
+		fmt.Printf("\nupdates    off  (wharfctl php updates on)\n")
+	}
 	printTerminal(p.Terminal)
 }
 

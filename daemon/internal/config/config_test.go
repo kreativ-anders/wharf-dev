@@ -123,6 +123,7 @@ func TestGetReturnsACopy(t *testing.T) {
 func TestCloneKeepsEveryField(t *testing.T) {
 	override := "apache"
 	version := "8.2"
+	updates := false
 	full := &Config{
 		Appearance: "dark",
 		Services: Services{
@@ -133,6 +134,7 @@ func TestCloneKeepsEveryField(t *testing.T) {
 				Paths:     map[string]string{"8.2": "/opt/php82/bin"},
 				Hidden:    []string{"/opt/php81/bin"},
 				Terminal:  true,
+				Updates:   &updates,
 			},
 		},
 		Projects: []Project{{Name: "site", WebserverOverride: &override, PHPVersion: &version, SSL: true, Port: 8081, LANPort: 8800, Path: "/src/site", Template: "kirby"}},

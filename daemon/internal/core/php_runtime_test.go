@@ -961,3 +961,287 @@ func TestABuildFromAnEarlierWharfGetsItsPHPIniOnStart(t *testing.T) {
 		}
 	}
 }
+
+// patchHarness holds PHP 8.4.1 as Wharf downloaded it, 8.3 as the user put it
+// there, and a source that publishes 8.4.3. A stub's version is its content.
+func patchHarness(t *testing.T) *harness {
+	t.Helper()
+	h := newHarness(t, func(o *Options) {
+		stageBuild(t, filepath.Join(o.Root.Bin(), "php", "8.4"), "8.4.1")
+		o.Detector.Probe = func(_ context.Context, bin string) (string, error) {
+			b, err := os.ReadFile(bin)
+			if err != nil || strings.HasPrefix(string(b), "#!") {
+				return "", err
+			}
+			return string(b), nil
+		}
+	})
+	h.php.latest = map[string]string{"8.3": "8.3.9", "8.4": "8.4.3", "8.5": "8.5.1"}
+	h.php.fn = func(_ context.Context, version, dest string) (string, error) {
+		stageBuild(t, dest, h.php.latest[version])
+		return h.php.latest[version], nil
+	}
+	return h
+}
+
+func stageBuild(t *testing.T, dir, full string) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ini := "swoole.use_shortname = Off\n"
+	if goruntime.GOOS == "windows" {
+		ini = "; Written by Wharf when it downloaded this build. Edit freely.\n"
+	}
+	for name, body := range map[string]string{php.CLIName(): full, php.FastCGIName(): full, "php.ini": ini} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// fullPHP is the release of a version the picker shows.
+func fullPHP(h *harness, version string) string {
+	for _, in := range h.d.State().Services.PHP.Installs {
+		if in.Version == version {
+			return in.FullVersion
+		}
+	}
+	return ""
+}
+
+// wantNoLeftovers fails when an update left a folder of its own in bin/php.
+func wantNoLeftovers(t *testing.T, h *harness) {
+	t.Helper()
+	entries, _ := os.ReadDir(filepath.Join(h.root.Bin(), "php"))
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".") {
+			t.Errorf("%s was left behind", e.Name())
+		}
+	}
+}
+
+// features/php-runtime.feature — "A downloaded PHP version gets new patch
+// releases when Wharf starts"
+func TestADownloadedPHPGetsPatchReleasesWhenWharfStarts(t *testing.T) {
+	h := patchHarness(t)
+	ini := filepath.Join(h.root.PHPBin("8.4"), "php.ini")
+	mine, _ := os.ReadFile(ini)
+	mine = append(mine, "memory_limit = 1G\n"...)
+	os.WriteFile(ini, mine, 0o644)
+	if goruntime.GOOS == "windows" {
+		stubBinary(t, filepath.Join(h.root.PHPBin("8.4"), "ext", "php_xdebug.dll"))
+	}
+	before := h.d.Config().Services.PHP
+
+	h.d.ApplyPHPUpdates(h.ctx())
+	h.d.DownloadPHPUpdates(h.ctx())
+
+	if got := fullPHP(h, "8.4"); got != "8.4.3" {
+		t.Fatalf("8.4 is %s, want 8.4.3", got)
+	}
+	if got, _ := os.ReadFile(ini); string(got) != string(mine) {
+		t.Fatalf("php.ini was not kept:\n%s", got)
+	}
+	if goruntime.GOOS == "windows" {
+		if _, err := os.Stat(filepath.Join(h.root.PHPBin("8.4"), "ext", "php_xdebug.dll")); err != nil {
+			t.Fatal("an extension the user added is gone")
+		}
+	}
+	after := h.d.Config().Services.PHP
+	if after.Version != before.Version || !slices.Equal(after.Available, before.Available) {
+		t.Fatalf("the update changed the config from %+v to %+v", before, after)
+	}
+
+	// INFO: The build before goes once the new one has started.
+	if err := h.d.ensurePHP(h.ctx(), h.d.Config(), "8.4"); err != nil {
+		t.Fatal(err)
+	}
+	wantNoLeftovers(t, h)
+}
+
+// features/php-runtime.feature — "A patch release waits while its PHP version
+// is running"
+func TestAPatchReleaseWaitsWhileItsPHPIsRunning(t *testing.T) {
+	h := patchHarness(t)
+	if err := h.d.ensurePHP(h.ctx(), h.d.Config(), "8.4"); err != nil {
+		t.Fatal(err)
+	}
+	h.d.DownloadPHPUpdates(h.ctx())
+	if !h.sup.Running(runtime.PHPServiceID("8.4")) || len(h.runner.StartedIDs()) != 1 || fullPHP(h, "8.4") != "8.4.1" {
+		t.Fatalf("the running backend was touched: started %v, 8.4 is %s", h.runner.StartedIDs(), fullPHP(h, "8.4"))
+	}
+	if got := h.d.State().Services.PHP.UpdatesReady["8.4"]; got != "8.4.3" {
+		t.Fatalf("ready = %q, want 8.4.3", got)
+	}
+	// INFO: A re-scan meanwhile does not take the waiting build for a PHP.
+	if got := len(h.d.RefreshPHP(h.ctx())); got != 4 {
+		t.Fatalf("a re-scan finds %d versions, want 4", got)
+	}
+
+	if err := h.d.StopAll(h.ctx()); err != nil {
+		t.Fatal(err)
+	}
+	d, err := New(h.opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.d = d
+	d.ApplyPHPUpdates(h.ctx())
+	if got := fullPHP(h, "8.4"); got != "8.4.3" {
+		t.Fatalf("after the next start 8.4 is %s, want 8.4.3", got)
+	}
+	if got := d.State().Services.PHP.UpdatesReady; len(got) != 0 {
+		t.Fatalf("still ready: %v", got)
+	}
+}
+
+// features/php-runtime.feature — "A patch release that does not work gives way
+// to the one before"
+func TestAPatchReleaseThatDoesNotWorkGivesWay(t *testing.T) {
+	h := patchHarness(t)
+	h.d.DownloadPHPUpdates(h.ctx())
+	if got := fullPHP(h, "8.4"); got != "8.4.3" {
+		t.Fatalf("8.4 is %s, want 8.4.3", got)
+	}
+	h.runner.Fail = func(s supervisor.Spec) error {
+		if b, _ := os.ReadFile(s.Path); string(b) == "8.4.3" {
+			return errors.New("bad build")
+		}
+		return nil
+	}
+	if err := h.d.ensurePHP(h.ctx(), h.d.Config(), "8.4"); err != nil {
+		t.Fatalf("the version before did not take over: %v", err)
+	}
+	if got := fullPHP(h, "8.4"); got != "8.4.1" || !h.sup.Running(runtime.PHPServiceID("8.4")) {
+		t.Fatalf("8.4 is %s, want 8.4.1 running", got)
+	}
+	wantNoLeftovers(t, h)
+
+	h.php.fn = func(context.Context, string, string) (string, error) {
+		t.Error("the release that did not work was downloaded again")
+		return "", errors.New("unexpected")
+	}
+	h.d.DownloadPHPUpdates(h.ctx())
+}
+
+func TestABuildThatDoesNotRunNeverReplacesAnything(t *testing.T) {
+	h := patchHarness(t)
+	downloads := 0
+	h.php.fn = func(_ context.Context, _, dest string) (string, error) {
+		downloads++
+		stageBuild(t, dest, "8.4.2")
+		return "8.4.3", nil
+	}
+	h.d.DownloadPHPUpdates(h.ctx())
+	h.d.DownloadPHPUpdates(h.ctx())
+	if got := fullPHP(h, "8.4"); got != "8.4.1" || downloads != 1 {
+		t.Fatalf("8.4 is %s after %d downloads, want 8.4.1 after one", got, downloads)
+	}
+	wantNoLeftovers(t, h)
+}
+
+func TestAnInterruptedUpdateIsPutRight(t *testing.T) {
+	h := patchHarness(t)
+	vendor := filepath.Join(h.root.Bin(), "php")
+	if err := os.Rename(h.root.PHPBin("8.4"), filepath.Join(vendor, ".previous-8.4")); err != nil {
+		t.Fatal(err)
+	}
+	stageBuild(t, filepath.Join(vendor, ".download-8.4-123"), "8.4.3")
+	h.d.ApplyPHPUpdates(h.ctx())
+	if got := fullPHP(h, "8.4"); got != "8.4.1" {
+		t.Fatalf("8.4 is %q, want 8.4.1 back in place", got)
+	}
+	wantNoLeftovers(t, h)
+}
+
+// features/php-runtime.feature — "Only PHP versions Wharf downloaded get patch
+// releases"
+func TestOnlyPHPVersionsWharfDownloadedGetPatchReleases(t *testing.T) {
+	h := patchHarness(t)
+	adopted := filepath.Join(t.TempDir(), "8.5")
+	stageBuild(t, adopted, "8.5.0")
+	h.opts.Detector.Candidates = []string{filepath.Join(adopted, php.CLIName())}
+	// INFO: 8.3 becomes a PHP the user put into bin/php.
+	stageBuild(t, h.root.PHPBin("8.3"), "8.3.1")
+	if goruntime.GOOS == "windows" {
+		os.Remove(filepath.Join(h.root.PHPBin("8.3"), "php.ini"))
+	}
+	h.d.RefreshPHP(h.ctx())
+	h.d.DownloadPHPUpdates(h.ctx())
+	for v, want := range map[string]string{"8.3": "8.3.1", "8.4": "8.4.3", "8.5": "8.5.0"} {
+		if got := fullPHP(h, v); got != want {
+			t.Errorf("%s is %s, want %s", v, got, want)
+		}
+	}
+
+	if err := os.RemoveAll(h.root.PHPBin("8.4")); err != nil {
+		t.Fatal(err)
+	}
+	h.d.RefreshPHP(h.ctx())
+	asked := h.php.latestCalls
+	h.d.DownloadPHPUpdates(h.ctx())
+	if h.php.latestCalls != asked {
+		t.Fatal("the download source was asked with nothing to update")
+	}
+}
+
+// features/php-runtime.feature — "Patch releases cannot be looked up"
+func TestPatchReleasesCannotBeLookedUp(t *testing.T) {
+	h := patchHarness(t)
+	h.php.latestErr = php.ErrDownload
+	h.d.DownloadPHPUpdates(h.ctx())
+
+	h.php.latestErr = nil
+	h.php.fn = func(context.Context, string, string) (string, error) { return "", php.ErrDownload }
+	h.d.DownloadPHPUpdates(h.ctx())
+	if got := fullPHP(h, "8.4"); got != "8.4.1" {
+		t.Fatalf("8.4 is %s, want 8.4.1", got)
+	}
+	wantNoLeftovers(t, h)
+
+	// INFO: Offline is no fault of the release: the next start tries again.
+	h.php.fn = func(_ context.Context, _, dest string) (string, error) {
+		stageBuild(t, dest, "8.4.3")
+		return "8.4.3", nil
+	}
+	h.d.DownloadPHPUpdates(h.ctx())
+	if got := fullPHP(h, "8.4"); got != "8.4.3" {
+		t.Fatalf("back online 8.4 is %s, want 8.4.3", got)
+	}
+}
+
+// features/php-runtime.feature — "Switching patch releases off"
+func TestSwitchingPatchReleasesOff(t *testing.T) {
+	h := patchHarness(t)
+	if !h.d.State().Services.PHP.Updates {
+		t.Fatal("patch releases are off without anyone switching them off")
+	}
+	if err := h.d.SetPHPUpdates(false); err != nil {
+		t.Fatal(err)
+	}
+	if body, _ := os.ReadFile(h.root.ConfigFile()); !strings.Contains(string(body), `"updates": false`) {
+		t.Fatalf("not recorded in wharf.json:\n%s", body)
+	}
+	stageBuild(t, filepath.Join(h.root.Bin(), "php", ".update-8.4"), "8.4.3")
+	probe := h.opts.Detector.Probe
+	h.opts.Detector.Probe = func(ctx context.Context, bin string) (string, error) {
+		if strings.Contains(bin, ".update-") {
+			t.Errorf("%s was run with patch releases off", bin)
+		}
+		return probe(ctx, bin)
+	}
+	h.d.ApplyPHPUpdates(h.ctx())
+	wantNoLeftovers(t, h)
+	h.d.DownloadPHPUpdates(h.ctx())
+	if got := fullPHP(h, "8.4"); got != "8.4.1" || h.php.latestCalls != 0 {
+		t.Fatalf("8.4 is %s after %d lookups, want 8.4.1 after none", got, h.php.latestCalls)
+	}
+
+	if err := h.d.SetPHPUpdates(true); err != nil {
+		t.Fatal(err)
+	}
+	if body, _ := os.ReadFile(h.root.ConfigFile()); strings.Contains(string(body), `"updates"`) {
+		t.Fatalf("switched on again, the key stays:\n%s", body)
+	}
+}

@@ -34,6 +34,24 @@ func tarGz(t *testing.T, name, body string) []byte {
 	return buf.Bytes()
 }
 
+// staticIndex lists builds the way the download source does, each with its
+// checksum beside it.
+func staticIndex(names ...string) []byte {
+	var index []map[string]string
+	for _, n := range names {
+		index = append(index, map[string]string{"name": n}, map[string]string{"name": n + ".sha256"})
+	}
+	b, _ := json.Marshal(index)
+	return b
+}
+
+// publish adds a build and its checksum to what the server holds.
+func (f *files) publish(name string, body []byte) {
+	sum := sha256.Sum256(body)
+	f.body["/"+name] = body
+	f.body["/"+name+".sha256"] = []byte(hex.EncodeToString(sum[:]) + "  " + name + "\n")
+}
+
 // files serves a fixed set of paths and records which were asked for.
 type files struct {
 	body map[string][]byte
@@ -55,18 +73,15 @@ func (f *files) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func TestTheStaticBuildIsTheNewestPatchForThisPlatform(t *testing.T) {
-	index, _ := json.Marshal([]map[string]string{
-		{"name": "php-8.4.9-fpm-macos-aarch64.tar.gz"},
-		{"name": "php-8.4.12-fpm-macos-aarch64.tar.gz"},
-		{"name": "php-8.4.12-cli-macos-aarch64.tar.gz"},
-		{"name": "php-8.4.30-fpm-linux-x86_64.tar.gz"}, // INFO: another platform
-		{"name": "php-8.5.1-fpm-macos-aarch64.tar.gz"}, // INFO: another version
-	})
-	srv := &files{body: map[string][]byte{
-		"/?format=json":                        index,
-		"/php-8.4.12-fpm-macos-aarch64.tar.gz": tarGz(t, "php-fpm", "fpm"),
-		"/php-8.4.12-cli-macos-aarch64.tar.gz": tarGz(t, "./php", "cli"),
-	}}
+	srv := &files{body: map[string][]byte{"/?format=json": staticIndex(
+		"php-8.4.9-fpm-macos-aarch64.tar.gz", "php-8.4.9-cli-macos-aarch64.tar.gz",
+		"php-8.4.12-fpm-macos-aarch64.tar.gz", "php-8.4.12-cli-macos-aarch64.tar.gz",
+		"php-8.4.12-1-fpm-macos-aarch64.tar.gz", "php-8.4.12-1-cli-macos-aarch64.tar.gz", // INFO: its rebuild
+		"php-8.4.30-fpm-linux-x86_64.tar.gz", "php-8.4.30-cli-linux-x86_64.tar.gz", // INFO: another platform
+		"php-8.5.1-fpm-macos-aarch64.tar.gz", "php-8.5.1-cli-macos-aarch64.tar.gz", // INFO: another version
+	)}}
+	srv.publish("php-8.4.12-1-fpm-macos-aarch64.tar.gz", tarGz(t, "php-fpm", "fpm"))
+	srv.publish("php-8.4.12-1-cli-macos-aarch64.tar.gz", tarGz(t, "./php", "cli"))
 	ts := httptest.NewServer(srv)
 	defer ts.Close()
 
@@ -92,13 +107,14 @@ func TestTheStaticBuildIsTheNewestPatchForThisPlatform(t *testing.T) {
 }
 
 func TestLatestNamesTheNewestReleaseOfEachVersion(t *testing.T) {
-	index, _ := json.Marshal([]map[string]string{
-		{"name": "php-8.4.9-fpm-macos-aarch64.tar.gz"},
-		{"name": "php-8.4.12-fpm-macos-aarch64.tar.gz"},
-		{"name": "php-8.4.30-fpm-linux-x86_64.tar.gz"}, // INFO: another platform
-		{"name": "php-8.5.1-fpm-macos-aarch64.tar.gz"},
-		{"name": "php-8.5.2-cli-macos-aarch64.tar.gz"}, // INFO: no FPM: cannot serve
-	})
+	index := staticIndex(
+		"php-8.4.9-fpm-macos-aarch64.tar.gz", "php-8.4.9-cli-macos-aarch64.tar.gz",
+		"php-8.4.12-fpm-macos-aarch64.tar.gz", "php-8.4.12-cli-macos-aarch64.tar.gz",
+		"php-8.4.30-fpm-linux-x86_64.tar.gz", "php-8.4.30-cli-linux-x86_64.tar.gz", // INFO: another platform
+		"php-8.5.1-fpm-macos-aarch64.tar.gz", "php-8.5.1-cli-macos-aarch64.tar.gz",
+		"php-8.5.2-cli-macos-aarch64.tar.gz", // INFO: no FPM: cannot serve
+		"php-8.5.3-fpm-macos-aarch64.tar.gz", // INFO: no CLI: still being published
+	)
 	releases, _ := json.Marshal(map[string]any{
 		"8.4": map[string]any{"version": "8.4.25"},
 		"8.5": map[string]any{"version": "8.5.3"},
@@ -306,23 +322,19 @@ func TestADownloadedBuildAlreadyCarriesIntlAndImagick(t *testing.T) {
 	// lists its extensions; this pins the choice of set, since the
 	// extensions are compiled into the binary and cannot be checked offline.
 	base := NewDownloader().StaticBase
-	if !strings.HasSuffix(base, "/static-php-cli/bulk") {
-		t.Fatalf("PHP is downloaded from %s, want static-php-cli's bulk set", base)
+	if !strings.HasSuffix(base, "/php-bin/bulk") {
+		t.Fatalf("PHP is downloaded from %s, want StaticPHP's bulk set", base)
 	}
 }
 
 // features/php-runtime.feature — "A downloaded build leaves go() and defer()
 // to the project"
 func TestADownloadedBuildLeavesGoAndDeferToTheProject(t *testing.T) {
-	index, _ := json.Marshal([]map[string]string{
-		{"name": "php-8.4.12-fpm-linux-x86_64.tar.gz"},
-		{"name": "php-8.4.12-cli-linux-x86_64.tar.gz"},
-	})
-	ts := httptest.NewServer(&files{body: map[string][]byte{
-		"/?format=json":                       index,
-		"/php-8.4.12-fpm-linux-x86_64.tar.gz": tarGz(t, "php-fpm", "fpm"),
-		"/php-8.4.12-cli-linux-x86_64.tar.gz": tarGz(t, "php", "cli"),
-	}})
+	fpm, cli := "php-8.4.12-fpm-linux-x86_64.tar.gz", "php-8.4.12-cli-linux-x86_64.tar.gz"
+	srv := &files{body: map[string][]byte{"/?format=json": staticIndex(fpm, cli)}}
+	srv.publish(fpm, tarGz(t, "php-fpm", "fpm"))
+	srv.publish(cli, tarGz(t, "php", "cli"))
+	ts := httptest.NewServer(srv)
 	defer ts.Close()
 
 	d := &Downloader{StaticBase: ts.URL, GOOS: "linux", GOARCH: "amd64"}
@@ -376,5 +388,61 @@ func TestEnsureStaticINIWritesOnlyIntoADownloadedBuild(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(dir, "php.ini")); err == nil {
 			t.Fatalf("%v: a php.ini was written into a folder Wharf did not download", names)
 		}
+	}
+}
+
+// features/php-runtime.feature — "A downloaded build is checked against its
+// published checksum"
+func TestADownloadedBuildIsCheckedAgainstItsPublishedChecksum(t *testing.T) {
+	fpm, cli := "php-8.4.12-fpm-linux-x86_64.tar.gz", "php-8.4.12-cli-linux-x86_64.tar.gz"
+	var index []map[string]string
+	json.Unmarshal(staticIndex(fpm, cli), &index)
+	// INFO: A newer build without checksums is passed over.
+	for _, n := range []string{"php-8.4.13-fpm-linux-x86_64.tar.gz", "php-8.4.13-cli-linux-x86_64.tar.gz"} {
+		index = append(index, map[string]string{"name": n})
+	}
+	body, _ := json.Marshal(index)
+	srv := &files{body: map[string][]byte{"/?format=json": body}}
+	srv.publish(fpm, tarGz(t, "php-fpm", "fpm"))
+	srv.publish(cli, tarGz(t, "php", "cli"))
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+
+	d := &Downloader{StaticBase: ts.URL, GOOS: "linux", GOARCH: "amd64"}
+	if full, err := d.Install(context.Background(), "8.4", t.TempDir()); err != nil || full != "8.4.12" {
+		t.Fatalf("installed %s, err = %v, want 8.4.12", full, err)
+	}
+	for _, sum := range []string{strings.Repeat("0", 64), "", "<html>"} {
+		srv.body["/"+cli+".sha256"] = []byte(sum)
+		if _, err := d.Install(context.Background(), "8.4", t.TempDir()); err == nil || !strings.Contains(err.Error(), "checksum") {
+			t.Fatalf("with checksum %q: err = %v, want it refused", sum, err)
+		}
+	}
+}
+
+func TestDownloadedKnowsWharfsOwnBuilds(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(CLIName(), "x")
+	write(FastCGIName(), "x")
+	ini := staticINI()
+	if runtime.GOOS == "windows" {
+		ini = windowsINI()
+	}
+	write("php.ini", ini+"memory_limit = 1G\n")
+	if !Downloaded(dir) {
+		t.Fatal("Wharf's own build is not recognised")
+	}
+	if runtime.GOOS == "windows" {
+		write("php.ini", "memory_limit = 1G\n")
+	} else {
+		write("php-config", "x")
+	}
+	if Downloaded(dir) {
+		t.Fatal("a build the user put there is taken for Wharf's own")
 	}
 }

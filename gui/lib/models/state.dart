@@ -396,6 +396,8 @@ class Php {
     this.settings = '',
     this.settingsExist = false,
     this.terminal = PhpTerminal.off,
+    this.updates = true,
+    this.updatesReady = const {},
   });
 
   final String version;
@@ -436,6 +438,11 @@ class Php {
   /// "Use in terminal" (features/php-terminal.feature).
   final PhpTerminal terminal;
 
+  /// "Update PHP automatically", and the patch release waiting for Wharf's
+  /// next start, by version (features/php-runtime.feature).
+  final bool updates;
+  final Map<String, String> updatesReady;
+
   static const empty = Php(
     version: '',
     available: [],
@@ -468,6 +475,10 @@ class Php {
     terminal: json['terminal'] is Map<String, dynamic>
         ? PhpTerminal.fromJson(json['terminal'] as Map<String, dynamic>)
         : PhpTerminal.off,
+    updates: json['updates'] as bool? ?? true,
+    updatesReady: (json['updates_ready'] as Map<String, dynamic>? ?? const {}).map(
+      (k, v) => MapEntry(k, v as String),
+    ),
   );
 
   /// Whether the selected version is actually present on the machine.

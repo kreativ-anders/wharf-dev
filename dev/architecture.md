@@ -277,11 +277,12 @@ project. Each one guards itself against running twice.
 
 Nothing is downloaded at first launch (`features/php-runtime.feature`): a PHP
 already on the machine is adopted where it is. Downloads happen only when the
-user asks — "Download" in the PHP picker, or turning SSL on without mkcert:
+user asks — "Download" in the PHP picker, or turning SSL on without mkcert —
+with one exception: patch releases of a PHP Wharf downloaded, see below.
 
 | Binary | Source | Trust |
 |---|---|---|
-| PHP, macOS/Linux | static-php-cli's "bulk" builds (`dl.static-php.dev`): single static `php-fpm` and `php` with static-php-cli's widest extension set, see below. Not "common": it lacks intl and imagick, and a static build cannot add one later, see below | HTTPS; no checksums are published |
+| PHP, macOS/Linux | StaticPHP's "bulk" builds (`dl.static-php.dev/v3/php-bin/bulk`): single static `php-fpm` and `php` with StaticPHP's widest extension set, see below. Not "common": it lacks intl and imagick, and a static build cannot add one later, see below | SHA-256 published beside each build; a build without one is passed over |
 | PHP, Windows | the official builds (`windows.php.net`), NTS x64 | SHA-256 from `releases.json` |
 | mkcert | a pinned GitHub release | SHA-256 pinned in `internal/certs` |
 | nginx, Linux/Windows | static builds from jirutka/nginx-binaries, newest version | SHA-1 from the index — the only checksum published |
@@ -307,14 +308,49 @@ fixes. The Windows index alone would not do: it still carries 7.4 and 8.0.
 - A lookup never changes the default version. It only adds to what can be
   downloaded, and "recommended" never names a version without a build.
 
+**Patch releases of a downloaded PHP** are installed without a question
+(`features/php-runtime.feature`, `internal/core/phpupdate.go`). 8.5.1 to 8.5.2
+fixes bugs and security holes and adds nothing, so there is nothing to decide.
+8.5 to 8.6 is never done for the user.
+
+- **Once, when Wharf starts.** Patch releases come about once a month, so a
+  timer would add nothing but a second moment to explain. Only the download
+  source is asked, and only if there is a PHP that Wharf downloaded.
+- **Never under a running backend.** The build is downloaded to
+  `bin/php/.download-*`, both binaries are run with `-v`, and it waits in
+  `.update-X.Y`. It is moved into place at once if that version is not running,
+  otherwise at the next start, before any project can start.
+- **The build before stays** in `.previous-X.Y` until the new one has started
+  once. If it does not start, the old one comes back and the release is noted
+  in `data/php-rejected.json`, so it is not fetched again. If the old one does
+  not start either, the cause lies elsewhere and nothing is noted.
+- **Only Wharf's own builds.** On macOS and Linux that is a folder holding
+  nothing but `php`, `php-fpm` and `php.ini`; on Windows one whose `php.ini`
+  begins with Wharf's line. `php.ini` is carried over, and on Windows every
+  file the new build does not bring, such as an extension's DLL.
+- **A failure is only logged.** Nobody asked for the update, so being offline
+  is not worth a notice.
+- **It can be switched off** in Settings → PHP (`services.php.updates`, §6).
+
+The cost: a build from a hijacked download server would arrive without a
+click. The checksum lies on that same server, so it shows a damaged file, not
+a forged one. PHP versions with known security holes that nobody updates were
+judged the larger risk.
+
+**The source moved** in January 2027 from `/static-php-cli/bulk` to
+`/v3/php-bin/bulk` on the same server. The old folder stopped at 8.5.8 in July
+2026 and never had checksums. A build can be published again as
+`php-8.5.12-1-…`; the highest number of the newest patch release is taken, and
+only once `fpm`, `cli` and both checksums are there.
+
 **Why "bulk", and what it leaves out.** Wharf is a development tool for PHP
 projects in general. It does not implement one framework's requirements.
 The PHP it downloads should therefore run a typical project without setup.
 A static build cannot add an extension later (issue #5). On Linux, the musl
 builds are fully static and cannot load any `.so`. On macOS a `.so` loads
-only if it was built for exactly that PHP, and static-php-cli publishes no
-such files. So Wharf takes the widest set static-php-cli publishes rather
-than the smallest that works. "bulk" is that set. static-php-cli lists what it
+only if it was built for exactly that PHP, and StaticPHP publishes no
+such files. So Wharf takes the widest set StaticPHP publishes rather
+than the smallest that works. "bulk" is that set. StaticPHP lists what it
 carries in `README.txt` beside the builds: image handling (gd, imagick),
 internationalisation (intl, iconv, mbstring), cryptography (openssl,
 sodium), XML (dom, SimpleXML, xsl), caches (apcu, redis, opcache), MySQL,
@@ -324,7 +360,9 @@ These are missing and come up in everyday PHP work:
 
 - `pdo_sqlite` and `pdo_pgsql` as extensions. "common" had both. In "bulk",
   Swoole registers PDO drivers named `sqlite` and `pgsql` instead, in the CLI
-  and in php-fpm. Tested on 2026-12-28 with Swoole 6.2.0:
+  and in php-fpm. Tested on 2026-12-28 with Swoole 6.2.0, in the builds from
+  before the source moved; in the new ones only `sqlite:` was tested again, on
+  macOS arm64 with 8.4 and 8.5:
   - `sqlite:` works on macOS arm64 (8.2 to 8.5) and Linux x64 (8.4, 8.5). A
     new Laravel project migrates and passes its tests.
   - `pgsql:` works on Linux x64 (8.4, 8.5) and on macOS arm64 with 8.5. On
@@ -446,6 +484,7 @@ wharf/
     ├── log/wharfd.log  # the daemon's own log (per-service logs sit beside it)
     ├── wharf.sock      # unix transport only
     ├── php-releases.json  # the PHP versions the last lookup found (§4b)
+    ├── php-rejected.json  # PHP patch releases that did not work here (§4b)
     ├── gen/            # generated configs (overwritten on start): nginx.conf and
     │                   #   apache.conf include nginx/<project>.conf and
     │                   #   apache/<project>.conf; run/ holds pid files
@@ -528,6 +567,8 @@ them surviving a restart:
   pass, leaves it off and the PATH alone for a Wharf folder made only for
   tests, which must not take the PATH from the real one
   (`features/php-terminal.feature`).
+- `services.php.updates` — `false` once the user switches "Update PHP
+  automatically" off; absent means on (`features/php-runtime.feature`).
 - `projects[].template` — the config template whose rules the project's
   server block carries; absent means none, and nginx serves the folder as it
   serves any folder while Apache reads the project's `.htaccess`

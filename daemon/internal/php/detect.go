@@ -2,6 +2,7 @@ package php
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -120,7 +121,8 @@ func (d *Detector) vendored(ctx context.Context) []Install {
 	}
 	var out []Install
 	for _, e := range entries {
-		if !e.IsDir() {
+		// INFO: Dot folders are downloads and updates not in place yet.
+		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
 		dir := filepath.Join(d.VendorDir, e.Name())
@@ -296,12 +298,33 @@ func findFastCGI(binDir, version string) string {
 
 var versionRe = regexp.MustCompile(`PHP (\d+\.\d+\.\d+)`)
 
+// Verify runs both binaries of a build and returns the version they agree on.
+func (d *Detector) Verify(ctx context.Context, dir string) (string, error) {
+	var full string
+	for _, name := range []string{CLIName(), FastCGIName()} {
+		// INFO: The first run of a new binary may wait for a virus scan.
+		v, err := d.run(ctx, filepath.Join(dir, name), 30*time.Second)
+		if err != nil {
+			return "", fmt.Errorf("%s does not run: %w", name, err)
+		}
+		if v == "" || full != "" && v != full {
+			return "", fmt.Errorf("%s reports version %q", name, v)
+		}
+		full = v
+	}
+	return full, nil
+}
+
 // probe asks a binary for its version.
 func (d *Detector) probe(ctx context.Context, bin string) (string, error) {
+	return d.run(ctx, bin, 5*time.Second)
+}
+
+func (d *Detector) run(ctx context.Context, bin string, timeout time.Duration) (string, error) {
 	if d.Probe != nil {
 		return d.Probe(ctx, bin)
 	}
-	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	probeCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	out, err := exec.CommandContext(probeCtx, bin, "-v").Output()

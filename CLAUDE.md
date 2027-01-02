@@ -135,7 +135,7 @@ wharf/
 │   ├── app-configuration.feature    per-project overrides, custom config
 │   ├── config-templates.feature     nginx/Apache rules per kind of project: built in, edited, your own
 │   ├── local-ssl.feature            mkcert installed and trusted by the SSL switch
-│   ├── php-runtime.feature          PHP detection, first-run default, picker, download, remove/hide
+│   ├── php-runtime.feature          PHP detection, first-run default, picker, download, patch releases, remove/hide
 │   ├── php-settings.feature         config/php.ini, read by every PHP version after its own
 │   ├── php-terminal.feature         bin/path runs the default PHP; "Use in terminal" puts it on PATH
 │   ├── pretty-urls.feature          <name>.localhost; the hosts file is never touched
@@ -163,6 +163,7 @@ wharf/
 │       │   ├── core.go        the daemon: construction, first run, settings, reset, shutdown
 │       │   ├── projects.go    inspect a folder, add, remove, start, stop, restart, overrides
 │       │   ├── php.go         PHP versions: detect, adopt, download, remove or hide, backends
+│       │   ├── phpupdate.go   patch releases of downloaded PHP versions: fetched, swapped in, taken back
 │       │   ├── webserver.go   webservers: detect, install, switch the active one
 │       │   ├── frontdoor.go   what the front door serves; own instances' ports
 │       │   ├── sharing.go     sharing on the local network: ports, the address followed, the network certificate
@@ -262,7 +263,8 @@ means changing the document that records it.
   else can be added and stays where it is, its location recorded as `path`.
 - **Wharf installs what it needs.** PHP builds, webservers and mkcert are
   installed on request, never at first launch; what is already on the
-  machine is adopted first. The source differs per platform
+  machine is adopted first. Patch releases of a PHP Wharf downloaded are the
+  one thing it fetches unasked. The source differs per platform
   (`dev/architecture.md` §4b); the user's action does not. Nothing requires
   placing a binary by hand.
 - **Accessible by default.** WCAG AA contrast in both themes, status never
@@ -297,6 +299,8 @@ that records it changes in the same commit.
 - The macOS sandbox stays off (§4 below).
 - The update check looks only when asked and never runs what it
   downloaded (`features/settings.feature`, `dev/architecture.md` §4b).
+- PHP patch releases are looked for once, when Wharf starts, and never replace
+  a PHP that is running (`dev/architecture.md` §4b).
 - One version source, `gui/pubspec.yaml`; one build workflow. Every pull
   request runs `tests.yml`, which is also the release's gate; there is no push
   CI (`dev/releasing.md`). `rechtzeitig.yml` scans the website and the

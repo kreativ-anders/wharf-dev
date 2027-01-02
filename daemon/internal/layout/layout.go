@@ -65,6 +65,10 @@ func (r Root) PHPIni() string { return filepath.Join(r.Config(), "php.ini") }
 // offered").
 func (r Root) PHPReleases() string { return filepath.Join(r.Data(), "php-releases.json") }
 
+// PHPRejected remembers the patch releases that did not work here
+// (php-runtime.feature, "A patch release that does not work gives way to the one before").
+func (r Root) PHPRejected() string { return filepath.Join(r.Data(), "php-rejected.json") }
+
 // Socket is the IPC endpoint. It lives inside the root rather than in a
 // system runtime directory so that AF_UNIX works unchanged on Windows,
 // macOS and Linux (dev/architecture.md §4).

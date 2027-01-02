@@ -68,7 +68,13 @@ type PHP struct {
 	// Terminal puts bin/path, whose php runs the global default version, on
 	// the user's PATH (php-terminal.feature). Absent means off.
 	Terminal bool `json:"terminal,omitempty"`
+	// Updates is "Update PHP automatically" (php-runtime.feature). Absent means
+	// on, so only switching it off is written.
+	Updates *bool `json:"updates,omitempty"`
 }
+
+// UpdatesOn reports whether downloaded versions get patch releases.
+func (p PHP) UpdatesOn() bool { return p.Updates == nil || *p.Updates }
 
 // Project is one folder under www/. Override fields are pointers so that
 // clearing an override removes the key from the file entirely, rather than
@@ -386,6 +392,10 @@ func (c *Config) clone() *Config {
 			},
 		},
 		Projects: make([]Project, len(c.Projects)),
+	}
+	if u := c.Services.PHP.Updates; u != nil {
+		on := *u
+		out.Services.PHP.Updates = &on
 	}
 	for i, p := range c.Projects {
 		out.Projects[i] = p

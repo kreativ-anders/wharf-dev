@@ -160,8 +160,9 @@ func stubFile(path string) error {
 type fakeInstaller struct {
 	fn func(ctx context.Context, version, dest string) (string, error)
 	// latest and latestErr answer a lookup of the newest releases.
-	latest    map[string]string
-	latestErr error
+	latest      map[string]string
+	latestErr   error
+	latestCalls int
 	// timeline and timelineErr answer a lookup of the support dates, and
 	// lookups counts them.
 	timeline    php.Timeline
@@ -175,6 +176,7 @@ func (f *fakeInstaller) Timeline(context.Context) (php.Timeline, error) {
 }
 
 func (f *fakeInstaller) Latest(context.Context) (map[string]string, error) {
+	f.latestCalls++
 	return f.latest, f.latestErr
 }
 

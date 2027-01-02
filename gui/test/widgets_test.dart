@@ -163,6 +163,18 @@ class _TerminalDaemon extends Daemon {
   Future<void> setPhpTerminal(bool on) async => calls.add(on);
 }
 
+/// A fixture daemon that records how "Update PHP automatically" is switched.
+class _UpdatesDaemon extends Daemon {
+  _UpdatesDaemon(String json) : super(root: '/tmp/wharf-test') {
+    state = WharfState.fromJson(jsonDecode(json) as Map<String, dynamic>);
+  }
+
+  final calls = <bool>[];
+
+  @override
+  Future<void> setPhpUpdates(bool on) async => calls.add(on);
+}
+
 /// "Use in terminal" on, with two startup files changed.
 final _terminalOn = _twoProjects.replaceFirst(
   '"settings": "/Users/x/Wharf/config/php.ini",',
@@ -851,7 +863,9 @@ void main() {
     // INFO: One picked by hand is not in the OS's list and still shown.
     await showSettings(
       tester,
-      _BrowserDaemon(withBrowser('{"name": "browser", "path": "/opt/portable/browser", "found": true}')),
+      _BrowserDaemon(
+        withBrowser('{"name": "browser", "path": "/opt/portable/browser", "found": true}'),
+      ),
     );
     expect(find.text('browser'), findsOneWidget);
 
@@ -880,7 +894,9 @@ void main() {
 
   // features/settings.feature — "A chosen browser that is gone falls back to the
   // default"
-  testWidgets('a chosen browser that is gone is named, and projects open in the default', (tester) async {
+  testWidgets('a chosen browser that is gone is named, and projects open in the default', (
+    tester,
+  ) async {
     final gone = _twoProjects.replaceFirst(
       '"version": "v0.1.0",',
       '"version": "v0.1.0", "browser": {"name": "Firefox", "path": "/Applications/Firefox.app", "found": false},',
@@ -1091,6 +1107,34 @@ void main() {
       find.widgetWithText(TextButton, 'Download'),
       findsOneWidget,
       reason: 'only 8.5 offers it',
+    );
+  });
+
+  // features/php-runtime.feature — "Switching patch releases off"
+  testWidgets('Update PHP automatically is a switch, on by default', (tester) async {
+    final daemon = _UpdatesDaemon(_twoProjects);
+    await showSettings(tester, daemon, SettingsSection.php);
+    await tester.ensureVisible(find.text('Update PHP automatically'));
+    expect(find.textContaining('is ready and will be used'), findsNothing);
+    await tester.tap(find.text('Update PHP automatically'));
+    await tester.pump();
+    expect(daemon.calls, [false]);
+  });
+
+  // features/php-runtime.feature — "A patch release waits while its PHP
+  // version is running"
+  testWidgets('a patch release waiting for the next start is named', (tester) async {
+    final daemon = fixture(
+      _twoProjects.replaceFirst(
+        '"settings": "/Users/x/Wharf/config/php.ini",',
+        '"settings": "/Users/x/Wharf/config/php.ini", "updates_ready": {"8.4": "8.4.5"},',
+      ),
+    );
+    await showSettings(tester, daemon, SettingsSection.php);
+    await tester.ensureVisible(find.text('Update PHP automatically'));
+    expect(
+      find.text('PHP 8.4.5 is ready and will be used the next time Wharf starts.'),
+      findsOneWidget,
     );
   });
 

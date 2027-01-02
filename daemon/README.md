@@ -103,6 +103,7 @@ wharfctl add ~/Code/shop --template laravel --webserver apache --start
 wharfctl inspect ~/Code/shop      # the name and config template "Add project…" proposes
 wharfctl php install 8.4          # download a PHP build into bin/php/8.4
 wharfctl php terminal on          # put the default PHP (bin/path) on the terminal PATH
+wharfctl php updates off         # no patch releases of downloaded PHP versions at start
 wharfctl ssl                      # install mkcert, trust its authority
 wharfctl config my-kirby-site         # its custom config, or the rules it would start from
 wharfctl webserver install nginx  # install a webserver

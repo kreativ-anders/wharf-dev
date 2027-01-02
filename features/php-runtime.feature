@@ -53,17 +53,17 @@ Feature: PHP runtime detection and selection
     And it becomes selectable without any further setup
 
   # INFO: A static build loads an extension later only from a .so built for
-  # exactly that PHP, and static-php-cli publishes none. "extension=intl" in
+  # exactly that PHP, and StaticPHP publishes none. "extension=intl" in
   # config/php.ini fails with "Unable to load dynamic library" (issue #5). So
   # the build Wharf downloads must already carry what projects commonly need.
-  # Wharf serves PHP projects in general, so it takes static-php-cli's widest
+  # Wharf serves PHP projects in general, so it takes StaticPHP's widest
   # set, "bulk". Even that lacks xdebug, memcached, ldap and gettext, and
   # pdo_sqlite and pdo_pgsql by name; Swoole stands in for both. A
   # project that needs one adopts a PHP that has it (dev/architecture.md §4b).
   Scenario: A downloaded build already carries intl and imagick
     Given the machine runs macOS or Linux
     When the user downloads PHP "8.4"
-    Then the build comes from static-php-cli's "bulk" set
+    Then the build comes from StaticPHP's "bulk" set
     And it carries intl, imagick, mysqli, opcache and sodium without any php.ini line
 
   # INFO: "bulk" carries Swoole, whose go() and defer() break Kirby's go()
@@ -133,6 +133,56 @@ Feature: PHP runtime detection and selection
     Then Wharf looks up the newest "8.5" release its download source publishes
     And "8.5" is offered as that release, e.g. "PHP 8.5.1"
     And without a connection the offer names "8.5" alone
+
+  # INFO: StaticPHP publishes a checksum beside its newer builds only; the older
+  # ones without are passed over (dev/architecture.md §4b).
+  Scenario: A downloaded build is checked against its published checksum
+    Given the download source publishes a SHA-256 checksum for the newest "8.4" build
+    When the user downloads PHP "8.4"
+    Then a build that does not match its checksum is refused
+    And a build published without a checksum is never chosen
+
+  # INFO: A patch release fixes bugs and security holes and adds nothing, so it
+  # needs no decision. Anything larger than a patch stays the user's choice.
+  Scenario: A downloaded PHP version gets new patch releases when Wharf starts
+    Given Wharf downloaded PHP "8.4.1" into "bin/php/8.4"
+    And the download source publishes "8.4.3" for this OS and CPU
+    When Wharf starts
+    Then "8.4.3" is downloaded in the background and both its binaries are run to check it
+    And it replaces "8.4.1" without a question
+    And the php.ini in "bin/php/8.4", and any file added to that folder on Windows, is kept
+    And no other PHP version is installed and the global default stays as it was
+
+  Scenario: A patch release waits while its PHP version is running
+    Given "8.4.3" was downloaded to replace "8.4.1"
+    And the PHP backend of "8.4" is running
+    Then the backend keeps running "8.4.1" and no request is interrupted
+    And the picker says "8.4.3" is ready for the next start of Wharf
+    And it replaces "8.4.1" when Wharf starts again, before any project does
+
+  Scenario: A patch release that does not work gives way to the one before
+    Given "8.4.3" replaced "8.4.1"
+    When the PHP backend of "8.4" does not start with it
+    Then "8.4.1" is put back and started instead
+    And "8.4.3" is not downloaded again
+
+  Scenario: Only PHP versions Wharf downloaded get patch releases
+    Given PHP "8.3" was adopted from a folder outside Wharf
+    And a folder in "bin/php" holds a PHP the user put there
+    When Wharf starts
+    Then neither is changed
+    And without a PHP version Wharf downloaded, the download source is not contacted
+
+  Scenario: Patch releases cannot be looked up
+    Given the machine has no internet connection
+    When Wharf starts
+    Then every PHP version stays as it is and no error is shown
+
+  Scenario: Switching patch releases off
+    When the user switches off "Update PHP automatically" on the PHP page in Settings
+    Then it is recorded in config/wharf.json
+    And Wharf neither looks for patch releases nor installs one when it starts
+    And it is on unless the user switched it off
 
   Scenario: Opening where a PHP version lives
     Given PHP "8.4" is installed

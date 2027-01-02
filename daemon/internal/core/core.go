@@ -70,6 +70,9 @@ type Daemon struct {
 	dlMu        sync.Mutex
 	downloading map[string]bool
 	installing  map[string]bool
+	// phpReady holds the patch releases waiting for their version to stop,
+	// by minor version. Guarded by dlMu.
+	phpReady map[string]string
 
 	web          *webserver.Detector
 	webInstaller webserver.Installer
@@ -252,6 +255,7 @@ func New(opts Options) (*Daemon, error) {
 		phpInstaller: installer,
 		downloading:  map[string]bool{},
 		installing:   map[string]bool{},
+		phpReady:     map[string]string{},
 		started:      map[string]bool{},
 		failed:       map[string]string{},
 		shared:       map[string]bool{},
