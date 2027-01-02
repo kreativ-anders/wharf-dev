@@ -3,6 +3,11 @@
 Written by the release workflow, never by hand: each release adds the commit
 subjects since the one before it, newest first (dev/releasing.md).
 
+## v1.4.2 - 2027-01-02
+
+- 🔒 Give administrator rights to Wharf's own mkcert only, and protect keys and logs (#58) (6f06cea)
+- ✨ Install PHP patch releases automatically when Wharf starts (#57) (d0f3670)
+
 ## v1.4.1 - 2026-12-31
 
 - 🩹 Name the version while an update downloads, and show its progress (#56) (05ca6b2)
