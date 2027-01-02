@@ -1224,7 +1224,15 @@ func TestSwitchingPatchReleasesOff(t *testing.T) {
 		t.Fatalf("not recorded in wharf.json:\n%s", body)
 	}
 	stageBuild(t, filepath.Join(h.root.Bin(), "php", ".update-8.4"), "8.4.3")
+	probe := h.opts.Detector.Probe
+	h.opts.Detector.Probe = func(ctx context.Context, bin string) (string, error) {
+		if strings.Contains(bin, ".update-") {
+			t.Errorf("%s was run with patch releases off", bin)
+		}
+		return probe(ctx, bin)
+	}
 	h.d.ApplyPHPUpdates(h.ctx())
+	wantNoLeftovers(t, h)
 	h.d.DownloadPHPUpdates(h.ctx())
 	if got := fullPHP(h, "8.4"); got != "8.4.1" || h.php.latestCalls != 0 {
 		t.Fatalf("8.4 is %s after %d lookups, want 8.4.1 after none", got, h.php.latestCalls)

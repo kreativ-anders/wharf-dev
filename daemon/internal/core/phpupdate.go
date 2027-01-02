@@ -85,11 +85,16 @@ func (d *Daemon) ApplyPHPUpdates(ctx context.Context) {
 			continue
 		}
 		dir := d.phpUpdateDir(v)
+		// WARNING: Before Verify, which runs the build: switched off, nothing of it runs.
+		if !on || !php.Downloaded(d.root.PHPBin(v)) {
+			os.RemoveAll(dir)
+			continue
+		}
 		full, err := d.php.Verify(ctx, dir)
 		if ctx.Err() != nil {
 			return
 		}
-		if !on || err != nil || !php.Downloaded(d.root.PHPBin(v)) {
+		if err != nil {
 			os.RemoveAll(dir)
 			continue
 		}
