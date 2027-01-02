@@ -7,10 +7,12 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/kreativ-anders/wharf-dev/daemon/internal/config"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/ipc"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/project"
 )
@@ -430,5 +432,56 @@ func TestAddingAProjectOverIPC(t *testing.T) {
 	}
 	if proposal.Project != "blog" {
 		t.Fatalf("proposal names the project %q, want blog", proposal.Project)
+	}
+}
+
+// features/project-folders.feature — "A folder no webserver config can name is
+// refused"
+func TestAFolderNoWebserverConfigCanNameIsRefused(t *testing.T) {
+	h := newHarness(t)
+	h.mustAdd("other-site")
+	names := []string{"a$host", "b$foo", "c{{php}}"}
+	if goruntime.GOOS != "windows" {
+		names = append(names, `d\e`)
+	}
+	for _, name := range names {
+		dir := filepath.Join(t.TempDir(), name)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.d.AddFolder(h.ctx(), dir, Adding{Name: "odd"}); err == nil || !strings.Contains(err.Error(), "rename the folder") {
+			t.Fatalf("%s: err = %v, want it refused", name, err)
+		}
+		if _, ok := h.d.Config().Project("odd"); ok {
+			t.Fatalf("%s was registered", name)
+		}
+
+		// INFO: Recorded before this was checked, or by hand.
+		if _, err := h.d.store.Update(func(c *config.Config) error {
+			c.SetProject(config.Project{Name: "odd", Path: dir, Port: 8099})
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if err := h.d.StartProject(h.ctx(), "odd"); err == nil || !strings.Contains(err.Error(), "rename the folder") {
+			t.Fatalf("%s: start = %v, want it refused", name, err)
+		}
+		if err := h.d.StartProject(h.ctx(), "other-site"); err != nil {
+			t.Fatalf("%s kept another project from starting: %v", name, err)
+		}
+		if conf := h.readGenerated("nginx.conf"); strings.Contains(conf, filepath.ToSlash(dir)) {
+			t.Fatalf("%s reached the front door:\n%s", name, conf)
+		}
+		if err := h.d.RemoveProject(h.ctx(), "odd"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// INFO: Everything else a path may hold stays allowed.
+	dir := filepath.Join(t.TempDir(), "Kunde {neu}; #1")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.d.AddFolder(h.ctx(), dir, Adding{}); err != nil {
+		t.Fatal(err)
 	}
 }

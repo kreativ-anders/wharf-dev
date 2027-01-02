@@ -235,6 +235,33 @@ func TestAChangedMkcertIsNotTrustedWithAdministratorRights(t *testing.T) {
 	}
 }
 
+// features/local-ssl.feature — "Only Wharf's own mkcert gets administrator
+// rights"
+func TestOnlyWharfsOwnMkcertGetsAdministratorRights(t *testing.T) {
+	w := newMkcertWorld(t, false)
+	h := w.h
+	// INFO: Given mkcert is on the PATH but not in "bin/mkcert/"
+	dir := t.TempDir()
+	onPath := filepath.Join(dir, "mkcert")
+	script := fmt.Sprintf("#!/bin/sh\ncase \"$1\" in\n-CAROOT) echo '%[1]s' ;;\n-install) /bin/mkdir -p '%[1]s'; echo x > '%[1]s/rootCA.pem' ;;\nesac\n", w.caRoot)
+	if err := os.WriteFile(onPath, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	h.mustAdd("my-kirby-site")
+	if _, err := enableSSL(h, "my-kirby-site"); err != nil {
+		t.Fatal(err)
+	}
+
+	own := filepath.Join(h.root.MkcertBin(), "mkcert")
+	if w.served != 1 || h.el.RunCount() != 1 {
+		t.Fatalf("%d downloads and %d elevated runs, want one of each", w.served, h.el.RunCount())
+	}
+	if run := h.el.Runs[0]; !slices.Contains(run, own) || slices.Contains(run, onPath) {
+		t.Fatalf("elevated run = %v, want %s", run, own)
+	}
+}
+
 // features/local-ssl.feature — "mkcert cannot be downloaded"
 func TestMkcertCannotBeDownloaded(t *testing.T) {
 	w := newMkcertWorld(t, true)

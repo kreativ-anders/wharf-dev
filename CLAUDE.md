@@ -182,6 +182,7 @@ wharf/
 │       ├── ipc/               newline-delimited JSON over a unix socket; loopback TCP + token on Windows
 │       ├── lan/               this machine's address on the local network; the network certificate authority
 │       ├── layout/            the portable root: bin/ www/ config/ data/
+│       ├── ownerfile/         PLATFORM-SPECIFIC: files only the user may read, the IPC token and private keys
 │       ├── php/               release timeline, support status, detection, downloads
 │       ├── proctree/          PLATFORM-SPECIFIC: a service and its workers, stopped as one; is a process alive
 │       ├── project/           folder-as-project discovery, name rewriting, config template detection
@@ -251,6 +252,7 @@ means changing the document that records it.
   over the best per-platform solution. All platform branching lives in
   [`internal/elevate`](daemon/internal/elevate/) (elevation prompts),
   [`internal/proctree`](daemon/internal/proctree/) (process group / job object),
+  [`internal/ownerfile`](daemon/internal/ownerfile/) (file mode / access list),
   [`internal/shellpath`](daemon/internal/shellpath/) (shell startup files / user environment, link / `php.cmd`) and
   [`internal/browsers`](daemon/internal/browsers/) (Launch Services / registry / desktop entries),
   plus one constant: the Windows `.exe` suffix. `make cross` proves it still builds

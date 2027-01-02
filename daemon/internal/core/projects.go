@@ -120,6 +120,9 @@ func (d *Daemon) AddFolder(ctx context.Context, path string, a Adding) (Project,
 	if err := config.CheckProject(config.Project{Name: name, Path: abs}); err != nil {
 		return Project{}, invalid("%s", err)
 	}
+	if err := config.CheckFolder(abs); err != nil {
+		return Project{}, invalid("%s", err)
+	}
 	if project.Exists(d.root, name) {
 		return Project{}, conflict("the name %q is taken by a folder in www/ — pick another name", name)
 	}

@@ -120,3 +120,47 @@ func TestUnzipRefusesAnEntryOutsideItsFolder(t *testing.T) {
 		t.Fatal("an entry was written outside the destination")
 	}
 }
+
+func TestARedirectAwayFromHTTPSIsRefused(t *testing.T) {
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{}`)) }))
+	defer plain.Close()
+	var target string
+	secure := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/start" {
+			http.Redirect(w, r, target, http.StatusFound)
+			return
+		}
+		w.Write([]byte(`{}`))
+	}))
+	defer secure.Close()
+
+	var out map[string]any
+	target = plain.URL
+	if err := JSON(context.Background(), secure.Client(), secure.URL+"/start", &out); err == nil || !strings.Contains(err.Error(), "not encrypted") {
+		t.Fatalf("err = %v, want the redirect refused", err)
+	}
+	// INFO: dl.static-php.dev and windows.php.net both redirect, over HTTPS.
+	target = "/file"
+	if err := JSON(context.Background(), secure.Client(), secure.URL+"/start", &out); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAnEndlessIndexIsCutOff(t *testing.T) {
+	sent := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		chunk := []byte(strings.Repeat(" ", 1<<20))
+		for sent < 4*maxJSON {
+			n, err := w.Write(chunk)
+			if err != nil {
+				return
+			}
+			sent += n
+		}
+	}))
+	defer srv.Close()
+	var out any
+	if err := JSON(context.Background(), nil, srv.URL, &out); !errors.Is(err, ErrUnreachable) {
+		t.Fatalf("err = %v, want ErrUnreachable", err)
+	}
+}

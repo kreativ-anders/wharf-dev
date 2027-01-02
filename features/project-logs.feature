@@ -29,6 +29,13 @@ Feature: Per-project logs
     When the user opens the settings of "my-kirby-site"
     Then "Logs" offers to open "data/log/projects/my-kirby-site/" in the file manager
 
+  # INFO: On Windows the folder follows the rights of the Wharf folder, which
+  # only its user can read where it is by default.
+  Scenario: Other users of the computer cannot read the logs
+    Given the machine runs macOS or Linux
+    When Wharf starts
+    Then only the user can open "data/log/", also where an earlier Wharf made it
+
   Scenario: A log that has grown large starts afresh
     Given a log a webserver or PHP writes has grown past 10 MB
     When that service starts

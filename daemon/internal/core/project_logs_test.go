@@ -3,6 +3,7 @@ package core
 import (
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 	"testing"
 )
@@ -89,5 +90,25 @@ func TestAProjectKeepsItsLogsOnEitherWebserver(t *testing.T) {
 	spec, ok := h.runner.LastSpec(projectServiceID("my-kirby-site"))
 	if !ok || filepath.Dir(spec.LogPath) != dir {
 		t.Fatalf("own instance logs to %q, want a file in %s", spec.LogPath, dir)
+	}
+}
+
+// features/project-logs.feature — "Other users of the computer cannot read
+// the logs"
+func TestOtherUsersCannotReadTheLogs(t *testing.T) {
+	if goruntime.GOOS == "windows" {
+		t.Skip("a mode says nothing about access on Windows")
+	}
+	h := newHarness(t, func(o *Options) {
+		if err := os.Chmod(o.Root.LogDir(), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	})
+	info, err := os.Stat(h.root.LogDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o700 {
+		t.Fatalf("data/log is %o, want 700", info.Mode().Perm())
 	}
 }

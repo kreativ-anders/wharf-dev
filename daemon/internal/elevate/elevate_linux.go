@@ -21,8 +21,26 @@ func (systemElevator) RequestElevatedRun(program string, args []string, env []st
 	return nil
 }
 
+// pkexecPaths is where distributions put pkexec; the last one is NixOS.
+var pkexecPaths = []string{"/usr/bin/pkexec", "/bin/pkexec", "/run/wrappers/bin/pkexec"}
+
+// findPkexec does not search the PATH: a program placed there under this name
+// could ask for the password in Wharf's place.
+func findPkexec(paths []string) (string, error) {
+	for _, p := range paths {
+		if info, err := os.Stat(p); err == nil && info.Mode().IsRegular() {
+			return p, nil
+		}
+	}
+	return "", errors.New("pkexec is not installed — install polkit with your package manager, then try again")
+}
+
 func pkexec(argv ...string) error {
-	cmd := exec.Command("pkexec", argv...)
+	bin, err := findPkexec(pkexecPaths)
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(bin, argv...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		if cmd.ProcessState != nil && cmd.ProcessState.ExitCode() == 126 {

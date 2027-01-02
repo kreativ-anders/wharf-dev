@@ -106,6 +106,14 @@ Feature: Project folders
     Then the sheet says the name is taken and stays open
     And nothing is registered until the user picks another name
 
+  # INFO: nginx reads "$name" as a variable even inside quotes, and one unknown
+  # variable keeps the front door, and so every project, from starting.
+  Scenario: A folder no webserver config can name is refused
+    Given a folder whose path holds "$" or "{{", or on macOS and Linux a backslash
+    When the user adds it as a project
+    Then nothing is registered and the message says to rename the folder
+    And a project already recorded with such a path does not start, while the others do
+
   Scenario: Choosing a folder that is already a project
     Given "~/Code/Client Site" is the project "client-site"
     When the user selects that folder in the folder picker

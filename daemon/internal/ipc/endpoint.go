@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+
+	"github.com/kreativ-anders/wharf-dev/daemon/internal/ownerfile"
 )
 
 // Transport is how a client reaches the daemon.
@@ -91,7 +93,7 @@ func WriteEndpoint(path string, ep Endpoint) error {
 	if err != nil {
 		return err
 	}
-	return writeOwnerOnly(path, append(body, '\n'))
+	return ownerfile.Write(path, append(body, '\n'))
 }
 
 // ReadEndpoint loads an endpoint description written by the daemon.

@@ -27,6 +27,7 @@ import (
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/download"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/elevate"
 	"github.com/kreativ-anders/wharf-dev/daemon/internal/layout"
+	"github.com/kreativ-anders/wharf-dev/daemon/internal/ownerfile"
 )
 
 // ErrMkcertMissing reports that mkcert is neither vendored nor on PATH.
@@ -142,7 +143,8 @@ func (m *Mkcert) Issue(ctx context.Context, hostname, certFile, keyFile string) 
 	if err != nil {
 		return fmt.Errorf("mkcert failed for %s: %w: %s", hostname, err, strings.TrimSpace(string(out)))
 	}
-	return nil
+	// INFO: mkcert writes the key 0600, which keeps nobody out on Windows.
+	return ownerfile.Restrict(keyFile)
 }
 
 // Revoke deletes a project's certificate files. mkcert has no revocation of
@@ -255,6 +257,13 @@ func (m *Mkcert) Setup(ctx context.Context) error {
 	}
 
 	if !m.trusted(caRoot) {
+		// WARNING: Never a mkcert from the PATH: whatever put it there would
+		// get administrator rights with this prompt.
+		if bin != m.vendored() {
+			if bin, err = m.fetch(ctx); err != nil {
+				return err
+			}
+		}
 		if err := m.verifyVendored(bin); err != nil {
 			return err
 		}
@@ -271,15 +280,12 @@ func (m *Mkcert) Setup(ctx context.Context) error {
 //
 // WARNING: bin/mkcert/ is writable by the user, and so by anything running as
 // the user: a binary swapped in after the download would otherwise be handed
-// administrator rights by the next trust prompt. A mkcert found on the PATH
-// is the user's own install and has no pinned checksum to compare with.
+// administrator rights by the next trust prompt.
 func (m *Mkcert) verifyVendored(bin string) error {
-	if bin != m.vendored() {
-		return nil
-	}
 	want, ok := m.Checksums[runtime.GOOS+"/"+runtime.GOARCH]
 	if !ok {
-		return nil
+		return fmt.Errorf("Wharf knows no checksum of mkcert for %s/%s, so it is not given administrator rights",
+			runtime.GOOS, runtime.GOARCH)
 	}
 	f, err := os.Open(bin)
 	if err != nil {
